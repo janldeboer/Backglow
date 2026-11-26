@@ -24,7 +24,8 @@ clang++ -std=c++17 -DESP32 -DLED_DATA_PIN=18 -I tests/stubs \
 The app installs these images itself under **Gerät → Firmware**. To build the images
 it ships, run `./scripts/build-firmware.sh` from the repository root; it writes them
 with `manifest.json` to `AppBundle/Firmware`. `esp32dev_gpio2` and `nodemcuv2_gpio2`
-are the same firmware with the LED data line on GPIO2, as in the original sketch.
+are the same firmware with the LED data line on GPIO2, as in the original sketch;
+`nodemcuv2_gpio4` puts it on GPIO4 (pin D2 on a NodeMCU board).
 The version in `src/version.h` is reported to the app in the features frame.
 
 PlatformIO's ESP8266 toolchain is built for Intel Macs only and needs Rosetta on

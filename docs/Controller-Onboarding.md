@@ -44,7 +44,7 @@ PlatformIO soll **Firmware beim Entwickeln bauen**, aber ein Anwender braucht es
 
 **Umgesetzt (23.11.2026):** Statt eines mitgelieferten `esptool` mit Python spricht die App das Protokoll des ROM-Loaders selbst (`Sources/BackglowCore/ESPLoader.swift`, nach dem Vorbild von esptool ohne Stub). `scripts/build-firmware.sh` baut die Images mit PlatformIO und legt sie mit `manifest.json` (Version, Chip, Board, Daten-Pin, Offset und SHA-256 je Datei) unter `AppBundle/Firmware`; `build-app.sh` kopiert sie in die App. Ablauf unter **Gerät → Firmware**:
 
-1. Board und Daten-Pin wählen. Es gibt je Board ein Image mit dem Standard-Pin und eines mit GPIO2 wie im ursprünglichen Sketch; der Pin ist zur Build-Zeit fest.
+1. Board und Daten-Pin wählen. Es gibt je Board ein Image mit dem Standard-Pin und eines mit GPIO2 wie im ursprünglichen Sketch, für den NodeMCU zusätzlich GPIO4 (D2); der Pin ist zur Build-Zeit fest.
 2. Nach der Bestätigung (Port, Board, Pin, Version) schaltet die App das Licht aus, schließt den Port, prüft die USB-Kennung erneut und prüft die Hashes aller Dateien.
 3. Reset in den ROM-Loader über DTR/RTS (beide Leitungen gleichzeitig, wie esptools „tight reset“), Synchronisation, Chip-Erkennung über das Register 0x40001000. Passt der Chip nicht zum Image, bricht sie ab, bevor etwas gelöscht oder geschrieben wird.
 4. ESP32: Bootloader (0x1000), Partitionstabelle (0x8000), `boot_app0` (0xE000) und App (0x10000) in 1-KiB-Blöcken; danach MD5-Vergleich je Bereich. ESP8266: `firmware.bin` ab 0x0 mit esptools Korrektur der Löschgröße; der ROM-Loader kann kein MD5, nur die Prüfsumme je Block.
