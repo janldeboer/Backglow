@@ -15,7 +15,7 @@ Key facts:
 
 ## Pages
 
-- [Home (English)](https://backglow.jandeboer.de/en/): what Backglow does, features, requirements and FAQ
+- [Home (English)](https://backglow.jandeboer.de/en/): interactive lighting preview (rendering), app screenshots, requirements and FAQ
 - [Setup guide (English)](https://backglow.jandeboer.de/en/docs/): wiring, firmware, app installation, LED layout, colors, troubleshooting
 - [Privacy policy (English)](https://backglow.jandeboer.de/en/privacy/)
 - [Startseite (Deutsch)](https://backglow.jandeboer.de/)

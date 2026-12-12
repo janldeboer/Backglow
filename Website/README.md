@@ -10,6 +10,7 @@ Static landing and docs page in German (`/`) and English (`/en/`), like the app.
 | `/impressum/` | `/en/legal/` |
 
 - `public/`: the site. Screenshots in `public/assets/screens/<language>/` come from `Backglow.app --screenshots <folder> -AppleLanguages "(en)"` (dark variants, converted to 1600 px JPEG), so they show the demo image and no private screen content. `assets/icon.png` is an `ictool` render of `AppBundle/Backglow.icon`.
+- `public/assets/backglow.webp`: generated illustration of the lighting effect. Both homepages use the same render for the light switch. If the framing changes, adjust the screen outline in `styles.css` and the image dimensions in both pages.
 - `deploy/`: nginx config, Compose project `backglow-website` and the Traefik router file.
 
 ## Search and AI metadata

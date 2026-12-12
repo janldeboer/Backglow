@@ -94,6 +94,7 @@ writing, writes and verifies the images and reconnects. Details are in
 
 ## Code map
 
+- `Website/public/`: German and English landing pages, lighting preview, and setup guides. See [Website/README.md](Website/README.md).
 - `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, and serial packet/profile encoding.
 - `Sources/Backglow/ScreenCaptureEngine.swift`: ScreenCaptureKit lifecycle and frame delivery.
 - `Sources/Backglow/GPUZoneReducer.swift` and `Shaders/ZoneAverage.metal`: GPU zone averaging.

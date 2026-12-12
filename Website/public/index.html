@@ -11,12 +11,12 @@
   <meta property="og:locale" content="de_DE"><meta property="og:locale:alternate" content="en_US">
   <meta property="og:title" content="Backglow – Ambient Lighting für den Mac">
   <meta property="og:description" content="Das Bild deines Macs, als Licht an der Wand dahinter.">
-  <meta property="og:image" content="https://backglow.jandeboer.de/assets/screens/de/dashboard.jpg">
-  <meta property="og:image:width" content="1600"><meta property="og:image:height" content="1006">
-  <meta property="og:image:alt" content="Backglow-Fenster mit Live-Vorschau und farbigen LED-Zonen rund um das Bild.">
+  <meta property="og:image" content="https://backglow.jandeboer.de/assets/backglow.webp">
+  <meta property="og:image:width" content="1774"><meta property="og:image:height" content="887">
+  <meta property="og:image:alt" content="Rendering eines Monitors mit einer Welle im Sonnenuntergang. Türkis und Orange leuchten an der Wand dahinter.">
   <meta property="og:url" content="https://backglow.jandeboer.de/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#070a14">
+  <meta name="theme-color" content="#101112">
   <link rel="icon" type="image/png" href="/assets/icon.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
   <script type="application/ld+json">
@@ -55,7 +55,7 @@
    "releaseNotes": "https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0",
    "softwareHelp": "https://backglow.jandeboer.de/docs/",
    "screenshot": "https://backglow.jandeboer.de/assets/screens/de/dashboard.jpg",
-   "image": "https://backglow.jandeboer.de/assets/icon.png",
+   "image": "https://backglow.jandeboer.de/assets/backglow.webp",
    "inLanguage": [
     "de",
     "en"
@@ -165,7 +165,7 @@
 }
   </script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Zum Inhalt</a>
 <header class="site-header"><div class="wrap">
   <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="28" height="28"><span>Backglow</span></a>
@@ -173,48 +173,45 @@
 </div></header>
 
 <main id="main">
-  <section class="hero"><div class="wrap">
-    <p class="eyebrow">Ambient Lighting für den Mac · Open Source</p>
-    <h1>Dein Bildschirm, <span class="glow-text">bis an die Wand.</span></h1>
-    <p class="lead">Backglow liest die Ränder deines Mac-Bildschirms und gibt ihre Farben in Echtzeit an einen LED-Strip hinter dem Monitor weiter. Filme, Spiele und Musikvideos wirken größer, und im dunklen Raum ist der Kontrast zum hellen Bildschirm weniger hart.</p>
-    <div class="actions">
-      <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">Backglow 3.3 laden</a>
-      <a class="button" href="/docs/">Einrichten</a>
+  <section class="hero">
+    <div class="scene">
+      <img src="/assets/backglow.webp" width="1774" height="887" fetchpriority="high" alt="Rendering eines Monitors mit einer Welle im Sonnenuntergang. Türkis und Orange leuchten an der Wand dahinter.">
     </div>
-    <p class="note">Ab macOS 14 auf Macs mit Apple-Chip · Kostenlos unter GPL-3.0 · Auf Deutsch und Englisch</p>
-    <div class="stage">
-      <img src="/assets/screens/de/dashboard.jpg" width="1600" height="1006" alt="Backglow-Fenster mit Live-Vorschau: ein Sonnenuntergang, umrahmt von 59 nummerierten Zonen, die jeweils die Farbe des Bildrands zeigen.">
+    <div class="intro">
+      <h1>Licht, das dem<br> Bild folgt.</h1>
+      <p class="lead">Backglow für Mac überträgt die Farben am Bildrand in Echtzeit auf einen LED-Streifen hinter deinem Monitor.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          Backglow 3.3 laden
+        </a>
+        <a href="/docs/">Einrichten <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="note">Open Source · macOS 14+ · Apple-Chip</p>
     </div>
-  </div></section>
+    <label class="preview"><input type="checkbox" role="switch" checked> Lichtvorschau</label>
+  </section>
 
-  <section id="so-gehts"><div class="wrap">
-    <div class="section-head">
-      <h2>Vom Pixel zur LED in wenigen Millisekunden</h2>
-      <p>Alles läuft lokal auf deinem Mac ohne Internetverbindung</p>
-    </div>
-    <ol class="steps">
-      <li><h3>Bild erfassen</h3><p>ScreenCaptureKit liefert das Bild eines Bildschirms, ohne Backglows eigene Fenster und mit einstellbarer Auflösung und Bildrate.</p></li>
-      <li><h3>Zonen berechnen</h3><p>Ein Metal-Shader mittelt die Ränder auf der GPU in linearem Licht. Eine Zone pro LED, so wie dein Strip verlegt ist.</p></li>
-      <li><h3>Licht ausgeben</h3><p>Geglättete Farben gehen per USB an einen ESP32 oder ESP8266, der den Strip ansteuert. Bis zu 60 Bilder pro Sekunde.</p></li>
-    </ol>
-  </div></section>
-
-  <section><div class="wrap">
-    <div class="section-head">
-      <h2>Ruhiges Licht statt Discoeffekt</h2>
-      <p>Die Bildverarbeitung folgt den bewährten Verfahren von HyperHDR und ist für den Mac neu geschrieben.</p>
+  <section id="so-gehts" class="explanation wrap">
+    <div class="split">
+      <div>
+        <h2>Vom Pixel zur LED</h2>
+        <ol class="steps">
+        <li><h3>Bild erfassen</h3><p>Du wählst einen Bildschirm aus. Backglow erfasst das Bild mit ScreenCaptureKit lokal auf deinem Mac. Die eigenen Fenster blendet es aus.</p></li>
+        <li><h3>Farben berechnen</h3><p>Für jede LED berechnet die Grafikkarte mit Metal die mittlere Farbe eines Abschnitts am Bildrand. Die Vorschau zeigt dir alle Zonen.</p></li>
+        <li><h3>LEDs ansteuern</h3><p>Dein Mac schickt die Farben per USB an einen ESP32 oder ESP8266. Der Controller aktualisiert den Streifen bis zu 60 Mal pro Sekunde.</p></li>
+        </ol>
+      </div>
+      <a href="/assets/screens/de/dashboard.jpg"><img src="/assets/screens/de/dashboard.jpg" loading="lazy" width="1600" height="1006" alt="Backglow-Fenster mit Live-Vorschau: ein Sonnenuntergang, umrahmt von 59 nummerierten Zonen, die jeweils die Farbe des Bildrands zeigen."></a>
     </div>
     <div class="features">
-      <div><h3>Live-Vorschau</h3><p>Du siehst jede Zone mit Nummer und berechneter Farbe, bevor überhaupt ein Strip angeschlossen ist.</p></div>
-      <div><h3>Filmränder erkennen</h3><p>Schwarze Balken werden ausgeklammert, aber erst, wenn sie stabil sind. Dunkle Szenen lassen den Rahmen nicht springen.</p></div>
-      <div><h3>Weiche Übergänge</h3><p>Eine Federglättung mit eigenem Ausgabetakt und ein Anti-Flicker-Filter verhindern Zappeln und Flimmern.</p></div>
-      <div><h3>Farbkalibrierung</h3><p>Acht Referenzfarben, Farbtemperatur, Gamma und Kanalverstärkung gleichen deinen Strip an deine Wand an.</p></div>
-      <div><h3>Grundlicht und Leistungsgrenze</h3><p>Ein sanftes Grundlicht für dunkle Bilder und eine Obergrenze, die helle Szenen gleichmäßig abdämpft.</p></div>
-      <div><h3>Profil auf dem Controller</h3><p>LED-Anordnung und Farbwerte lassen sich auf dem ESP speichern und werden beim nächsten Verbinden geladen.</p></div>
+      <div><h3>Filmränder</h3><p>Bleiben schwarze Balken im Bild, misst Backglow die Farben direkt am Filmrand. Bei kurzen dunklen Szenen bleibt der Ausschnitt stabil.</p></div>
+      <div><h3>Übergänge</h3><p>Die App glättet Farbwechsel und filtert Flackern heraus. Du bestimmst das Grundlicht für dunkle Szenen und begrenzt die Leistung für helle Bilder.</p></div>
+      <div><h3>Wandfarbe</h3><p>Mit acht Referenzfarben, Farbtemperatur und Gamma stimmst du den Streifen auf deine Wand ab. Das Profil lässt sich auf dem Controller speichern.</p></div>
     </div>
-  </div></section>
+  </section>
 
-  <section><div class="wrap split">
+  <section class="hardware"><div class="wrap split">
     <div>
       <div class="section-head">
         <h2>Was du brauchst</h2>
@@ -232,28 +229,26 @@
   </div></section>
 
   <section id="fragen"><div class="wrap">
-    <div class="section-head">
-      <h2>Mögliche Fragen</h2>
-    </div>
+    <h2>Fragen zu Backglow</h2>
     <div class="faq">
-      <div><h3>Was ist Backglow?</h3><p>Backglow ist eine kostenlose Open-Source-App für macOS, die die Ränder deines Bildschirms in Echtzeit auswertet und ihre Farben an einen LED-Strip hinter dem Monitor schickt. So entsteht ein Hintergrundlicht, das dem Bild folgt.</p></div>
-      <div><h3>Ist das ein Ambilight für den Mac?</h3><p>Backglow funktioniert nach demselben Prinzip wie Ambilight bei Philips-Fernsehern, ist aber ein unabhängiges Selbstbau-Projekt für Mac-Bildschirme und steht in keiner Verbindung zu Philips.</p></div>
-      <div><h3>Welche LED-Strips und Controller werden unterstützt?</h3><p>Adressierbare WS2812B-Strips mit GRB-Farbreihenfolge und bis zu 255 LEDs, angesteuert von einem ESP32 Dev Module oder einem NodeMCU ESP8266. Die Firmware für beide liegt im Repository.</p></div>
-      <div><h3>Läuft Backglow auf Intel-Macs?</h3><p>Backglow läuft ab macOS 14 Sonoma. Der fertige Download ist für Macs mit Apple-Chip; auf einem Intel-Mac baust du die App selbst mit Xcode 26.</p></div>
-      <div><h3>Funktioniert es mit einem externen Monitor?</h3><p>Ja. Du wählst in der App den Bildschirm, hinter dem der Strip hängt, egal ob eingebautes Display oder externer Monitor.</p></div>
-      <div><h3>Geht das auch per WLAN oder mit WLED?</h3><p>Nein, derzeit nicht. Backglow schickt die Farben per USB-Kabel an den ESP. Das hält die Latenz niedrig und kommt ohne Netzwerk aus.</p></div>
-      <div><h3>Was ist der Unterschied zu HyperHDR oder Hyperion?</h3><p>Backglow ist eine native Mac-App ohne Server oder Weboberfläche: Bildschirm wählen, Strip verbinden, fertig. Die Bildverarbeitung folgt den Verfahren von HyperHDR und ist in Swift mit Metal neu geschrieben.</p></div>
-      <div><h3>Kostet Backglow etwas oder sammelt es Daten?</h3><p>Nein. Backglow ist kostenlos unter der GPL-3.0, läuft komplett lokal und baut keine Internetverbindung auf. Details stehen in der <a href="/datenschutz/">Datenschutzerklärung</a>.</p></div>
+      <details><summary>Was ist Backglow?</summary><p>Backglow ist eine kostenlose Open-Source-App für macOS, die die Ränder deines Bildschirms in Echtzeit auswertet und ihre Farben an einen LED-Strip hinter dem Monitor schickt. So entsteht ein Hintergrundlicht, das dem Bild folgt.</p></details>
+      <details><summary>Ist das ein Ambilight für den Mac?</summary><p>Backglow funktioniert nach demselben Prinzip wie Ambilight bei Philips-Fernsehern, ist aber ein unabhängiges Selbstbau-Projekt für Mac-Bildschirme und steht in keiner Verbindung zu Philips.</p></details>
+      <details><summary>Welche LED-Strips und Controller werden unterstützt?</summary><p>Adressierbare WS2812B-Strips mit GRB-Farbreihenfolge und bis zu 255 LEDs, angesteuert von einem ESP32 Dev Module oder einem NodeMCU ESP8266. Die Firmware für beide liegt im Repository.</p></details>
+      <details><summary>Läuft Backglow auf Intel-Macs?</summary><p>Backglow läuft ab macOS 14 Sonoma. Der fertige Download ist für Macs mit Apple-Chip; auf einem Intel-Mac baust du die App selbst mit Xcode 26.</p></details>
+      <details><summary>Funktioniert es mit einem externen Monitor?</summary><p>Ja. Du wählst in der App den Bildschirm, hinter dem der Strip hängt, egal ob eingebautes Display oder externer Monitor.</p></details>
+      <details><summary>Geht das auch per WLAN oder mit WLED?</summary><p>Nein, derzeit nicht. Backglow schickt die Farben per USB-Kabel an den ESP. Das hält die Latenz niedrig und kommt ohne Netzwerk aus.</p></details>
+      <details><summary>Was ist der Unterschied zu HyperHDR oder Hyperion?</summary><p>Backglow ist eine native Mac-App ohne Server oder Weboberfläche: Bildschirm wählen, Strip verbinden, fertig. Die Bildverarbeitung folgt den Verfahren von HyperHDR und ist in Swift mit Metal neu geschrieben.</p></details>
+      <details><summary>Kostet Backglow etwas oder sammelt es Daten?</summary><p>Nein. Backglow ist kostenlos unter der GPL-3.0, läuft komplett lokal und baut keine Internetverbindung auf. Details stehen in der <a href="/datenschutz/">Datenschutzerklärung</a>.</p></details>
     </div>
   </div></section>
 
   <section class="cta"><div class="wrap">
-    <h2>Version 3.3 ist da</h2>
-    <p>Backglow startet jetzt mit dem Mac, sitzt in der Menüleiste und schaltet das Licht ein, sobald Monitor und Controller angeschlossen sind. Neu ist auch ein Einzelfarben-Modus mit Farbfeld und Weiß-Regler von kalt bis warm. Läuft ab macOS 14 Sonoma. Signiert und von Apple notarisiert. Fragen und Fehler gerne als Issue auf GitHub.</p>
+    <h2>Backglow 3.3 für Mac</h2>
+    <p>Backglow ist kostenlos, signiert und von Apple notarisiert. Die App läuft ab macOS 14 Sonoma auf Deutsch und Englisch. Über die Menüleiste kannst du auch eine feste Farbe oder einen Weißton von kalt bis warm einstellen.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">Download (DMG)</a>
-      <a class="button" href="https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0">Release Notes</a>
-      <a class="button" href="https://github.com/Janldeboer/Backglow/issues">Issue melden</a>
+      <a href="https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0">Release Notes</a>
+      <a href="https://github.com/Janldeboer/Backglow/issues">Issue melden</a>
     </div>
   </div></section>
 </main>
