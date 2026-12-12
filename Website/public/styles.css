@@ -306,3 +306,87 @@ address { font-style: normal; }
   .hero .actions { flex-direction: column; gap: 4px; }
   .note { margin-top: 4px; }
 }
+
+/* The camera follows native page scrolling. Each sheet contains eight consecutive views.
+   Keep the ordinary hero (and its height) when the timeline is unavailable. */
+.orbit { display: none; }
+@supports (animation-timeline: view()) and (animation-range: exit-crossing 1px exit-crossing 2px) and selector(:has(:checked)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tour {
+      --travel: clamp(980px, 160svh, 1860px);
+      view-timeline: --turn block;
+    }
+    .tour::after { content: ""; display: block; height: calc(var(--travel) + 9svh); }
+    .tour .hero { position: sticky; top: min(0px, 50svh - 25vw); }
+    .orbit {
+      display: block; position: absolute; inset: 0; pointer-events: none;
+      animation: reveal linear both;
+      animation-timeline: --turn;
+      animation-range: exit-crossing 0px exit-crossing 5svh;
+    }
+    /* Bleed the tile edges past the mask so filtering cannot reveal adjacent frames. */
+    .orbit span {
+      position: absolute; inset: -0.5%; opacity: 0;
+      background-size: 400% 200%; background-repeat: no-repeat;
+      animation: dolly step-end;
+      animation-timeline: --turn;
+      animation-range: exit-crossing calc(var(--travel) * var(--sheet) / 12)
+                       exit-crossing calc(var(--travel) * (var(--sheet) + 1) / 12);
+    }
+    .orbit span:last-child { animation-fill-mode: forwards; }
+    .orbit span:nth-child(1) { --sheet: 0; background-image: url("/assets/orbit/00.webp"); }
+    .orbit span:nth-child(2) { --sheet: 1; background-image: url("/assets/orbit/01.webp"); }
+    .orbit span:nth-child(3) { --sheet: 2; background-image: url("/assets/orbit/02.webp"); }
+    .orbit span:nth-child(4) { --sheet: 3; background-image: url("/assets/orbit/03.webp"); }
+    .orbit span:nth-child(5) { --sheet: 4; background-image: url("/assets/orbit/04.webp"); }
+    .orbit span:nth-child(6) { --sheet: 5; background-image: url("/assets/orbit/05.webp"); }
+    .orbit span:nth-child(7) { --sheet: 6; background-image: url("/assets/orbit/06.webp"); }
+    .orbit span:nth-child(8) { --sheet: 7; background-image: url("/assets/orbit/07.webp"); }
+    .orbit span:nth-child(9) { --sheet: 8; background-image: url("/assets/orbit/08.webp"); }
+    .orbit span:nth-child(10) { --sheet: 9; background-image: url("/assets/orbit/09.webp"); }
+    .orbit span:nth-child(11) { --sheet: 10; background-image: url("/assets/orbit/10.webp"); }
+    .orbit span:nth-child(12) { --sheet: 11; background-image: url("/assets/orbit/11.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(1) { background-image: url("/assets/orbit/00-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(2) { background-image: url("/assets/orbit/01-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(3) { background-image: url("/assets/orbit/02-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(4) { background-image: url("/assets/orbit/03-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(5) { background-image: url("/assets/orbit/04-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(6) { background-image: url("/assets/orbit/05-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(7) { background-image: url("/assets/orbit/06-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(8) { background-image: url("/assets/orbit/07-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(9) { background-image: url("/assets/orbit/08-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(10) { background-image: url("/assets/orbit/09-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(11) { background-image: url("/assets/orbit/10-off.webp"); }
+    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(12) { background-image: url("/assets/orbit/11-off.webp"); }
+    .tour .motion {
+      animation: hide-film-control linear both;
+      animation-timeline: --turn;
+      animation-range: exit-crossing 0px exit-crossing 5svh;
+    }
+    @media (max-width: 900px) {
+      .tour { --travel: max(840px, 125svh); }
+      .tour .hero { top: -56px; }
+      .tour .demo-controls {
+        animation: center-switch linear both;
+        animation-timeline: --turn;
+        animation-range: exit-crossing 0px exit-crossing 8svh;
+      }
+    }
+    @keyframes center-switch { to { transform: translateX(28px); } }
+    @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes hide-film-control {
+      from { opacity: 1; visibility: visible; }
+      to { opacity: 0; visibility: hidden; }
+    }
+    @keyframes dolly {
+      0%   { opacity: 1; background-position: 0 0; }
+      12.5% { background-position: 33.333333% 0; }
+      25%   { background-position: 66.666667% 0; }
+      37.5% { background-position: 100% 0; }
+      50%   { background-position: 0 100%; }
+      62.5% { background-position: 33.333333% 100%; }
+      75%   { background-position: 66.666667% 100%; }
+      87.5%, 100% { opacity: 1; background-position: 100% 100%; }
+    }
+  }
+}

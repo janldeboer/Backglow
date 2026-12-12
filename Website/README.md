@@ -10,7 +10,7 @@ Static landing and docs page in German (`/`) and English (`/en/`), like the app.
 | `/impressum/` | `/en/legal/` |
 
 - `public/`: the site. Screenshots in `public/assets/screens/<language>/` come from `Backglow.app --screenshots <folder> -AppleLanguages "(en)"` (dark variants, converted to 1600 px JPEG), so they show the demo image and no private screen content. `assets/icon.png` is an `ictool` render of `AppBundle/Backglow.icon`.
-- `artwork/`: Blender and BackglowCore sources for the lighting preview. The page serves one local movie and two still images.
+- `artwork/`: Blender and BackglowCore sources for the lighting preview. The page serves a local movie, two still images and the rendered scroll sequence.
 - `deploy/`: nginx config, Compose project `backglow-website` and the Traefik router file.
 
 ## Search and AI metadata
@@ -53,6 +53,20 @@ The lake and original desk scripts build the base scene. The animation replaces 
 - The edit is sampled at 960 × 540 and 24 fps by the CPU reference path from BackglowCore, with saturation 1.65, gamma 1.45 and smoothing 0.25. It uses 60 Hz Adalight updates, simulated at 230400 baud. One warm-up pass preserves the spring state across the loop. The average drive accounts for the firmware brightness of 50/255. The optical output and exposure are illustrative and have not been calibrated against a physical strip.
 - For the web encode, Cycles bakes the room and each LED separately. The compositor combines the contributions in linear light and approximates display reflections with eight emitting regions. Delete the generated transport directory before changing the geometry or materials.
 - The two 1920 × 960 views share one square H.264 frame. CSS reveals one half at a time to keep the switch synchronized. The screen axis is at two thirds of the width, centered after cropping on mobile. Still images support reduced motion and a manual switch to a static preview.
+
+### Scroll preview
+
+The landing pages use a sticky hero and a CSS view timeline. Native scrolling in either direction selects one of 96 camera positions. Each of the 12 layers shows eight views in a 4 × 2 WebP sheet. The light switch changes sheets without moving the camera. Browsers without scroll timelines or with reduced motion use the original hero without the extra scrolling distance.
+
+To regenerate the sheets after building the keyed Blender file above, run these commands from the repository root. Leave `Screen.mp4` next to the Blender file.
+
+```sh
+DEST="$DEST/frames" blender -b "$DEST/Backglow-WS2812B.blend" --python-exit-code 1 -P Website/artwork/orbit.py
+UNLIT=1 DEST="$DEST/off" blender -b "$DEST/Backglow-WS2812B.blend" --python-exit-code 1 -P Website/artwork/orbit.py
+python3 Website/artwork/sheets.py "$DEST"
+```
+
+The orbit starts on the same island view as the posters. It keeps this frame fixed while moving through 130° around the right edge. The wall fades away to open the view. For the close-up the model adds illustrative copper contacts and capacitors. Each 4 mm emitting surface is projected from the actual light transform, with glow added in the compositor. The unlit pass renders separately until the camera clears the lit foot of the stand. Then both states share the same camera plate, with the emitters visible only in the lit version.
 
 ### Film credit
 

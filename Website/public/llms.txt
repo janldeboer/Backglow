@@ -15,7 +15,7 @@ Key facts:
 
 ## Pages
 
-- [Home (English)](https://backglow.jandeboer.de/en/): interactive lighting preview (Blender simulation of 108 WS2812B LEDs at 60 LEDs/m with footage from Singularity), app screenshots, requirements and FAQ
+- [Home (English)](https://backglow.jandeboer.de/en/): scroll from the front of the display to the LED strip on the back in the interactive preview (Blender simulation of 108 WS2812B LEDs at 60 LEDs/m with footage from Singularity), app screenshots, requirements and FAQ
 - [Setup guide (English)](https://backglow.jandeboer.de/en/docs/): wiring, firmware, app installation, LED layout, colors, troubleshooting
 - [Privacy policy (English)](https://backglow.jandeboer.de/en/privacy/)
 - [Startseite (Deutsch)](https://backglow.jandeboer.de/)

@@ -94,7 +94,7 @@ writing, writes and verifies the images and reconnects. Details are in
 
 ## Code map
 
-- `Website/artwork/`: Blender scene generators for the landscape and the desk with its LED lighting.
+- `Website/artwork/`: Blender scene generators for the landscape and desk, plus the camera path and WebP sheets for the scroll preview.
 - `Website/public/`: German and English landing pages, lighting preview, and setup guides. See [Website/README.md](Website/README.md).
 - `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, and serial packet/profile encoding.
 - `Sources/Backglow/ScreenCaptureEngine.swift`: ScreenCaptureKit lifecycle and frame delivery.

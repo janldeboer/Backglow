@@ -6,6 +6,7 @@ What changed in each Backglow version, newest first. The release notes for each 
 
 ### New
 
+- Scroll around the display on the website to see the LED strip up close. The lighting switch also works from behind the display.
 - Switch the lighting on and off during a short clip from Blender Studio’s *Singularity* on the website. The preview simulates 108 WS2812B LEDs using Backglow’s color processing. A still image is available for reduced motion.
 - Adalight: Backglow can send colors in the Adalight format, which WLED, HyperHDR's HyperSerial and many Arduino sketches understand. Choose it under **Gerät → Protokoll**. The default, **Automatisch**, uses Adalight with Backglow's firmware from this version and the older `led`/`les` stream otherwise. Adalight needs less than half the bytes per LED, so the output rate can roughly double at the same baud rate.
 - The firmware accepts Adalight frames next to `led`/`les` and reports this to the app.
