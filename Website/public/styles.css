@@ -334,30 +334,21 @@ address { font-style: normal; }
                        exit-crossing calc(var(--travel) * (var(--sheet) + 1) / 12);
     }
     .orbit span:last-child { animation-fill-mode: forwards; }
-    .orbit span:nth-child(1) { --sheet: 0; background-image: url("/assets/orbit/00.webp"); }
-    .orbit span:nth-child(2) { --sheet: 1; background-image: url("/assets/orbit/01.webp"); }
-    .orbit span:nth-child(3) { --sheet: 2; background-image: url("/assets/orbit/02.webp"); }
-    .orbit span:nth-child(4) { --sheet: 3; background-image: url("/assets/orbit/03.webp"); }
-    .orbit span:nth-child(5) { --sheet: 4; background-image: url("/assets/orbit/04.webp"); }
-    .orbit span:nth-child(6) { --sheet: 5; background-image: url("/assets/orbit/05.webp"); }
-    .orbit span:nth-child(7) { --sheet: 6; background-image: url("/assets/orbit/06.webp"); }
-    .orbit span:nth-child(8) { --sheet: 7; background-image: url("/assets/orbit/07.webp"); }
-    .orbit span:nth-child(9) { --sheet: 8; background-image: url("/assets/orbit/08.webp"); }
-    .orbit span:nth-child(10) { --sheet: 9; background-image: url("/assets/orbit/09.webp"); }
-    .orbit span:nth-child(11) { --sheet: 10; background-image: url("/assets/orbit/10.webp"); }
-    .orbit span:nth-child(12) { --sheet: 11; background-image: url("/assets/orbit/11.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(1) { background-image: url("/assets/orbit/00-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(2) { background-image: url("/assets/orbit/01-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(3) { background-image: url("/assets/orbit/02-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(4) { background-image: url("/assets/orbit/03-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(5) { background-image: url("/assets/orbit/04-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(6) { background-image: url("/assets/orbit/05-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(7) { background-image: url("/assets/orbit/06-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(8) { background-image: url("/assets/orbit/07-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(9) { background-image: url("/assets/orbit/08-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(10) { background-image: url("/assets/orbit/09-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(11) { background-image: url("/assets/orbit/10-off.webp"); }
-    .hero:has(.preview input:not(:checked)) .orbit span:nth-child(12) { background-image: url("/assets/orbit/11-off.webp"); }
+    /* Keep the same view underneath until the alternate lighting has loaded. */
+    .orbit span { background-image: var(--lit); }
+    .hero:has(.preview input:not(:checked)) .orbit span { background-image: var(--dark), var(--lit); }
+    .orbit span:nth-child(1) { --sheet: 0; --lit: url("/assets/orbit/00.webp"); --dark: url("/assets/orbit/00-off.webp"); }
+    .orbit span:nth-child(2) { --sheet: 1; --lit: url("/assets/orbit/01.webp"); --dark: url("/assets/orbit/01-off.webp"); }
+    .orbit span:nth-child(3) { --sheet: 2; --lit: url("/assets/orbit/02.webp"); --dark: url("/assets/orbit/02-off.webp"); }
+    .orbit span:nth-child(4) { --sheet: 3; --lit: url("/assets/orbit/03.webp"); --dark: url("/assets/orbit/03-off.webp"); }
+    .orbit span:nth-child(5) { --sheet: 4; --lit: url("/assets/orbit/04.webp"); --dark: url("/assets/orbit/04-off.webp"); }
+    .orbit span:nth-child(6) { --sheet: 5; --lit: url("/assets/orbit/05.webp"); --dark: url("/assets/orbit/05-off.webp"); }
+    .orbit span:nth-child(7) { --sheet: 6; --lit: url("/assets/orbit/06.webp"); --dark: url("/assets/orbit/06-off.webp"); }
+    .orbit span:nth-child(8) { --sheet: 7; --lit: url("/assets/orbit/07.webp"); --dark: url("/assets/orbit/07-off.webp"); }
+    .orbit span:nth-child(9) { --sheet: 8; --lit: url("/assets/orbit/08.webp"); --dark: url("/assets/orbit/08-off.webp"); }
+    .orbit span:nth-child(10) { --sheet: 9; --lit: url("/assets/orbit/09.webp"); --dark: url("/assets/orbit/09-off.webp"); }
+    .orbit span:nth-child(11) { --sheet: 10; --lit: url("/assets/orbit/10.webp"); --dark: url("/assets/orbit/10-off.webp"); }
+    .orbit span:nth-child(12) { --sheet: 11; --lit: url("/assets/orbit/11.webp"); --dark: url("/assets/orbit/11-off.webp"); }
     .tour .motion {
       animation: hide-film-control linear both;
       animation-timeline: --turn;
