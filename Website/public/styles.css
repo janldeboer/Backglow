@@ -250,7 +250,8 @@ address { font-style: normal; }
   .home .site-header .wrap { height: 64px; }
   .hero { display: flex; flex-direction: column; padding: 64px 0 0; }
   .scene {
-    position: relative; width: 149%;
+    /* The display axis is two thirds of the way across the render. */
+    position: relative; width: 150%;
     align-self: flex-end; flex-shrink: 0; order: -2;
     mask-image: linear-gradient(transparent, black 16%, black 91%, transparent);
   }

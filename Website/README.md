@@ -42,7 +42,7 @@ cwebp -q 90 -m 6 -sharp_yuv "$DEST/Backglow-off.png" -o Website/public/assets/ba
 
 `Afterglow.blend` contains the procedural lake, terrain and sky. The second script packs its rendered PNG into `Backglow.blend` and samples its edges in linear light. It adjusts saturation and brightness for the illustration. The 56 area lights approximate groups of LEDs, without modeling a particular strip or calibration. Frame 1 powers them on and frame 2 powers them off. The display, room lighting and camera stay fixed. To change the landscape, render it first and rerun the desk script to resample the colors.
 
-Keep both renders at 2:1. If the aspect ratio or resolution changes, update the HTML dimensions, Open Graph metadata and mobile crop in both languages.
+Keep both renders at 2:1. The camera places the monitor axis at two thirds of the image width. The mobile layout crops the left third so the display sits in the middle. Adjust the panel angle on the `Panel tilt` object to rotate the screen and LEDs together. If the aspect ratio or resolution changes, update the HTML dimensions, Open Graph metadata and mobile crop in both languages.
 
 ## Privacy
 

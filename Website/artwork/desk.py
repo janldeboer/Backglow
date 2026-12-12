@@ -21,7 +21,7 @@ from common import (
     surface,
     Vector,
 )
-from math import sin, cos, pi
+from math import sin, cos, pi, radians
 
 sc.name = "Backglow | Studio"
 sc.frame_start = 1
@@ -30,7 +30,8 @@ sc.timeline_markers.new("Backglow ON", frame=1)
 sc.timeline_markers.new("Backglow OFF", frame=2)
 sc.view_settings.view_transform = "Khronos PBR Neutral"
 sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.016, 0.022, 0.037, 1)
-cam = camera((0.042, -2.14, 0.528), (0, 0, 0.191), 58, -0.19)
+# On mobile the right two thirds of the frame fill the viewport.
+cam = camera((0, -2.14, 0.528), (0, 0, 0.191), 58, -1 / 6)
 
 
 def finish(o, b):
@@ -184,6 +185,9 @@ stand = mesh(
 )
 finish(stand, 0.0015)
 box("Hinge", (0, 0.03, 0.19), (0.113, 0.029, 0.073), graphite, 0.006)
+tilt = object_at("Panel tilt", None, (0, 0.03, 0.19))
+tilt.empty_display_size = 0.035
+panel_parts = collection("02a | Tilting panel")
 z0 = 0.24
 width = 0.602
 height = width * 9 / 16
@@ -207,7 +211,7 @@ screen = mesh(
 uv = screen.data.uv_layers.new()
 for i, pair in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
     uv.data[i].uv = pair
-collection("03 | LED rails and sampled light")
+rails = collection("03 | LED rails and sampled light")
 # Average the rendered screen edges in linear light and drive separate emitters.
 iw, ih = image.size
 px = np.empty(iw * ih * 4, dtype=np.float32)
@@ -250,6 +254,13 @@ for side, edge, size, count in [
         led.keyframe_insert(data_path="energy", frame=1)
         led.energy = 0
         led.keyframe_insert(data_path="energy", frame=2)
+
+# Pivot the housing, screen and LED array together around the fixed hinge.
+for part in (*panel_parts.objects, *rails.objects):
+    part.parent = tilt
+    part.location -= tilt.location
+tilt.rotation_euler.x = radians(-10)
+
 collection("04 | Desktop computer")
 box("Vent", (0.295, -0.06, 0.004), (0.115, 0.115, 0.008), black, 0.001, 0.04)
 box("Unibody", (0.295, -0.06, 0.0275), (0.127, 0.127, 0.046), alum, 0.002, 0.023)
@@ -268,7 +279,7 @@ for x, r, mat in [(0.329, 0.0021, black), (0.341, 0.00068, emit("Status", 1.82)[
 tube(
     "Display link",
     [
-        (0.045, 0.022, 0.12),
+        (0.045, 0.022, 0.19),
         (0.063, 0.06, 0.073),
         (0.086, 0.061, 0.02),
         (0.106, 0.066, 0.005),
@@ -295,7 +306,7 @@ area(
 ).spread = 1.02
 collection("06 | Wireless keyboard")
 ky = -0.246
-kx = -0.004
+kx = 0
 box("Rubber sheet", (kx, ky, 0.0014), (0.274, 0.105, 0.0028), black, 0.001, 0.005)
 box("Keyboard | milled aluminum", (kx, ky, 0.0058), (0.28, 0.114, 0.0085), alum, 0.0015, 0.008)
 ink, _ = surface("Key legends", (0.085, 0.075, 0.075), 0, 0.54)
@@ -367,7 +378,7 @@ palette(
     speckle,
     [(0.22, (0.012, 0.013, 0.012)), (0.42, (0.036, 0.039, 0.037)), (0.74, (0.066, 0.066, 0.059))],
 )
-cx, cy = -0.359, -0.14
+cx, cy = -0.325, -0.158
 profile = [
     (0, 0.002),
     (0.024, 0.002),
