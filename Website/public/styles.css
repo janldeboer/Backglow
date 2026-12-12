@@ -175,10 +175,10 @@ address { font-style: normal; }
 }
 .intro { max-width: 39vw; }
 .hero h1 {
-  font-size: min(5.2vw, 7rem); font-weight: 620; line-height: 1.01;
-  letter-spacing: -0.035em; margin: 0;
+  font-size: min(3.12vw, 4.25rem); font-weight: 620; line-height: 1.09;
+  letter-spacing: -0.035em; margin: 0; text-wrap: balance;
 }
-.hero:lang(en) h1 { font-size: min(4.75vw, 6.5rem); }
+.hero h1 span { white-space: nowrap; }
 .lead {
   font-size: clamp(1rem, 1.38vw, 1.55rem);
   line-height: 1.5; max-width: min(34vw, 40ch);
@@ -257,7 +257,7 @@ address { font-style: normal; }
   }
   .hero::before { display: none; }
   .intro { padding-inline: var(--gutter); max-width: 38rem; margin-top: 24px; text-align: center; }
-  .hero h1, .hero:lang(en) h1 { font-size: clamp(2.2rem, 10.4vw, 4rem); }
+  .hero h1 { font-size: min(7.25vw, 2.65rem); }
   .lead { max-width: 42ch; margin: 16px auto 22px; font-size: 1.0625rem; }
   .preview { position: static; order: -1; }
   .hero .actions { justify-content: center; }
