@@ -19,7 +19,6 @@ varying vec3 point, direction, front;
 flat varying int kind;
 uniform sampler2D movie, bounce;
 uniform float timeRow, lit, progress, poster;
-const vec3 night = vec3(.022, .044, .079);
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx)*.1031);
@@ -53,7 +52,9 @@ vec3 plaster() {
             + sampleLED(35.+y)*exp(-abs(p.x-.292)*10.)
             + sampleLED(mod(108.-y,108.))*exp(-abs(p.x+.292)*10.);
   vec3 base = vec3(.105,.114,.135) + vec3(.09,.048,.024)*smoothstep(.0,.8,p.x);
-  return mix(base+1.03*edge*falloff,night,smoothstep(.15,.37,progress));
+  // Let the unlit ends of the six-metre wall meet the room background.
+  vec3 room = vec3(6.,11.,20.)/255.;
+  return mix(base,room,smoothstep(1.1,3.,abs(p.x)))+1.03*edge*falloff;
 }
 vec3 timber() {
   vec2 q = point.xy;
@@ -87,7 +88,9 @@ void main() {
   float cool = pow(max(dot(r,normalize(vec3(-.72,.46,.54))),0.),10.);
   vec3 c = vec3(0.);
   if (kind == 5) {
-    if (progress>.37) discard;
+    // Use the back plane of the plaster slab, flush with the rear desk edge.
+    // The camera turns away before crossing it. Never draw the reverse side.
+    if (direction.y < .99 || gl_FrontFacing) discard;
     c = plaster();
     // Use the baked wall in the frontal view, then fade to the exposed plaster.
     vec2 gap = abs(uv-vec2(.667,.581))-vec2(.232,.267);
@@ -102,7 +105,15 @@ void main() {
     c *= .72+.28*smoothstep(-.4,.4,point.x+point.z*.5);
     c += vec3(.19,.28,.31)*smoothstep(.5,.96,n.y)*exp(-9.*abs(point.z-.34)-2.*abs(point.x));
     c += vec3(.18,.21,.23)*pow(max(dot(r,normalize(vec3(.68,.33,-.57))),0.),14.);
-    c += .6*sampleLED(72.)*exp(-abs(point.z-.06)*18.)*(1.-smoothstep(.09,.17,abs(point.x)));
+    // Nearest point on the lower rail, running from LED 54 to 89 at 60 LEDs/m.
+    // Both the emitter and the receiving face must point into the gap.
+    vec3 toRail = vec3(0., .00346-point.y, .08468-point.z);
+    float distanceToRail = length(toRail);
+    vec3 incoming = toRail / max(distanceToRail,.0001);
+    float emission = max(dot(-incoming, vec3(0.,.98480775,-.17364818)),0.);
+    float incidence = max(dot(n,incoming),0.);
+    float reach = (1.-smoothstep(.03,.145,distanceToRail))*(1.-smoothstep(.09,.12,abs(point.x)));
+    c += .6*sampleLED(71.5-60.*point.x)*emission*incidence*reach;
     c *= .7+.3*smoothstep(0.,.02,point.z);
   } else if (kind == 1 || kind == 2 || kind == 13) {
     c = vec3(.038,.046,.054)*(kind==2 ? 2.45 : .85)+.055*spec+.068*rim;

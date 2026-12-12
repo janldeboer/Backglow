@@ -60,7 +60,7 @@ The lake and original desk scripts build the base scene. The animation replaces 
 
 The video is the only clock. The browser reuses the front plate at rest, projects its LCD region onto the tilted display in motion and samples the same video texture for the inset behind the panel. The simulated 60 Hz RGB track runs for the same ten seconds. Linear interpolation and repeat wrapping keep the strip aligned with playback through a pause or loop. The film and LED output pause when the scene leaves the viewport. The camera independently follows the scroll offset with short time-based damping.
 
-`export_live.py` triangulates the evaluated Blender meshes in metres with Z up. `studio.js` decodes the indexed mesh and draws the 108 emitters as instances. `materials.js` approximates wood, metal, contact shadows, wall spill and optical bloom in WebGL. The live camera descends to the lower rail to show its color changes during the darker shots.
+`export_live.py` triangulates the evaluated Blender meshes in metres with Z up. `studio.js` decodes the indexed mesh and draws the 108 emitters as instances. `materials.js` approximates wood, metal, contact shadows, wall spill and optical bloom in WebGL. The wall uses the inward view of the slab at the desk edge. It leaves the frame as the camera turns, before the camera crosses its plane. The lower rail lights the stand according to the angle of emission and the receiving surface normal. The live camera descends to the lower rail to show its color changes during the darker shots.
 
 After preparing the film and keyed Blender scene above, rebuild the browser data from the repository root.
 
@@ -69,7 +69,7 @@ DEST="Website/public/assets/live" blender -b "$DEST/Backglow-WS2812B.blend" --py
 cp "$DEST/rgb.bin" Website/public/assets/live/strip.bin
 ```
 
-Check both homepages at narrow and wide sizes. Scroll slowly past the side, stop at the back for a full loop, pause, toggle lighting, then reverse direction. With WebGL disabled the pre-rendered path should load. With reduced motion there should be no extra scroll distance or model download.
+Check both homepages at narrow and wide sizes. Scroll slowly past the side, stop at the back for a full loop, pause, toggle lighting, then reverse direction. Around 70% travel, pause on the bright orange shot. The lower rail should toggle without a colored band appearing across the back of the stand. With WebGL disabled the pre-rendered path should load. With reduced motion there should be no extra scroll distance or model download.
 
 ### Rendered scroll fallback
 
