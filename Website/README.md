@@ -10,7 +10,7 @@ Static landing and docs page in German (`/`) and English (`/en/`), like the app.
 | `/impressum/` | `/en/legal/` |
 
 - `public/`: the site. Screenshots in `public/assets/screens/<language>/` come from `Backglow.app --screenshots <folder> -AppleLanguages "(en)"` (dark variants, converted to 1600 px JPEG), so they show the demo image and no private screen content. `assets/icon.png` is an `ictool` render of `AppBundle/Backglow.icon`.
-- `public/assets/backglow.webp`: generated illustration of the lighting effect. Both homepages use the same render for the light switch. If the framing changes, adjust the screen outline in `styles.css` and the image dimensions in both pages.
+- `artwork/`: Blender sources for the two lighting states in `public/assets/backglow.webp` and `public/assets/backglow-off.webp`. Only the WebP files ship with the page.
 - `deploy/`: nginx config, Compose project `backglow-website` and the Traefik router file.
 
 ## Search and AI metadata
@@ -27,6 +27,22 @@ Preview locally:
 ```sh
 python3 -m http.server 4341 --bind 127.0.0.1 --directory Website/public
 ```
+
+## Rendering the lighting preview
+
+The optional artwork workflow uses Blender 5.3 with Cycles and the WebP encoder `cwebp`. From the repository root, run these commands in a shell. Use a fresh output directory to keep any hand-edited scenes.
+
+```sh
+export DEST="$(mktemp -d)"
+blender -b --factory-startup --python-exit-code 1 -P Website/artwork/lake.py
+blender -b --factory-startup --python-exit-code 1 -P Website/artwork/desk.py
+cwebp -q 90 -m 6 -sharp_yuv "$DEST/Backglow.png" -o Website/public/assets/backglow.webp
+cwebp -q 90 -m 6 -sharp_yuv "$DEST/Backglow-off.png" -o Website/public/assets/backglow-off.webp
+```
+
+`Afterglow.blend` contains the procedural lake, terrain and sky. The second script packs its rendered PNG into `Backglow.blend` and samples its edges in linear light. It adjusts saturation and brightness for the illustration. The 56 area lights approximate groups of LEDs, without modeling a particular strip or calibration. Frame 1 powers them on and frame 2 powers them off. The display, room lighting and camera stay fixed. To change the landscape, render it first and rerun the desk script to resample the colors.
+
+Keep both renders at 2:1. If the aspect ratio or resolution changes, update the HTML dimensions, Open Graph metadata and mobile crop in both languages.
 
 ## Privacy
 

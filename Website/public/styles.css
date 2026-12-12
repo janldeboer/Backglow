@@ -142,19 +142,14 @@ address { font-style: normal; }
 .scene img { width: 100%; height: 100%; }
 .hero::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg, #0d0e10a8, #0d0e104d 33%, transparent 46%),
+  background: linear-gradient(90deg, #0d0e10ea, #0d0e10ba 19%, #0d0e104d 33%, transparent 46%),
               linear-gradient(transparent 84%, #10111240 92%, var(--bg));
 }
-/* Keep the luminous screen fixed while the reflected light fades. The polygon
-   follows the inner bezel in the original 2:1 frame, before mobile cropping. */
-.scene::after {
-  content: ""; position: absolute; inset: 0;
-  background: url(/assets/backglow.webp) center / 100% 100% no-repeat;
-  clip-path: polygon(46.2% 23.6%, 91.55% 23.4%, 91.55% 70.2%, 46.2% 70.4%);
-}
+/* Both Cycles renders share the same camera. Only the LED power changes. */
+.scene .unlit { position: absolute; inset: 0; opacity: 0; }
 .preview { display: none; }
 @supports selector(:has(:checked)) {
-  .hero:has(input:not(:checked)) .scene img { filter: grayscale(95%) brightness(0.17); }
+  .hero:has(.preview input:not(:checked)) .unlit { opacity: 1; }
   .preview {
     display: inline-flex; gap: 11px; align-items: center; position: absolute;
     bottom: 3vw; left: var(--gutter); min-height: 44px; cursor: pointer;
@@ -173,7 +168,7 @@ address { font-style: normal; }
 .preview input:checked::before { transform: translateX(19px); }
 .preview input:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .scene img { transition: filter .45s ease; }
+  .scene .unlit { transition: opacity .45s ease; }
   .preview input { transition: background .2s; }
   .preview input::before { transition: transform .2s; }
 }
@@ -254,8 +249,8 @@ address { font-style: normal; }
   .home .site-header .wrap { height: 64px; }
   .hero { display: flex; flex-direction: column; padding: 64px 0 0; }
   .scene {
-    position: relative; width: 160%;
-    transform: translateX(-19%); flex-shrink: 0; order: -2;
+    position: relative; width: 149%;
+    align-self: flex-end; flex-shrink: 0; order: -2;
     mask-image: linear-gradient(transparent, black 16%, black 91%, transparent);
   }
   .hero::before { display: none; }
