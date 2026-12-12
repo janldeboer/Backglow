@@ -94,8 +94,8 @@ writing, writes and verifies the images and reconnects. Details are in
 
 ## Code map
 
-- `Website/artwork/`: Blender scene generators for the landscape and desk, plus the camera path and WebP sheets for the scroll preview.
-- `Website/public/`: German and English landing pages, lighting preview, and setup guides. See [Website/README.md](Website/README.md).
+- `Website/artwork/`: Blender scene generators for the landscape and desk, plus the Three.js mesh export and rendered fallback for the scroll preview.
+- `Website/public/`: German and English landing pages, the browser renderer in `assets/live/`, and setup guides. See [Website/README.md](Website/README.md).
 - `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, and serial packet/profile encoding.
 - `Sources/Backglow/ScreenCaptureEngine.swift`: ScreenCaptureKit lifecycle and frame delivery.
 - `Sources/Backglow/GPUZoneReducer.swift` and `Shaders/ZoneAverage.metal`: GPU zone averaging.
