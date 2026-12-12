@@ -12,8 +12,8 @@
   <meta property="og:title" content="Backglow – Ambient Lighting for Mac">
   <meta property="og:description" content="Your Mac's picture, as light on the wall behind it.">
   <meta property="og:image" content="https://backglow.jandeboer.de/assets/backglow.webp">
-  <meta property="og:image:width" content="2560"><meta property="og:image:height" content="1280">
-  <meta property="og:image:alt" content="A monitor shows a mountain lake at sunset. The lighting preview carries the blue and orange edges of the image onto the wall.">
+  <meta property="og:image:width" content="1920"><meta property="og:image:height" content="960">
+  <meta property="og:image:alt" content="A monitor shows tropical islands. Blue and green light washes over the wall behind it.">
   <meta property="og:url" content="https://backglow.jandeboer.de/en/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#101112">
@@ -175,8 +175,11 @@
 <main id="main">
   <section class="hero">
     <div class="scene">
-      <img src="/assets/backglow.webp" width="2560" height="1280" fetchpriority="high" alt="A monitor shows a mountain lake at sunset. The lighting preview carries the blue and orange edges of the image onto the wall.">
-      <img class="unlit" src="/assets/backglow-off.webp" width="2560" height="1280" fetchpriority="low" alt="">
+      <img src="/assets/backglow.webp" width="1920" height="960" fetchpriority="high" alt="A monitor shows tropical islands. Blue and green light washes over the wall behind it.">
+      <img class="unlit" src="/assets/backglow-off.webp" width="1920" height="960" fetchpriority="low" alt="">
+      <video autoplay muted loop playsinline disablepictureinpicture aria-hidden="true">
+        <source src="/assets/backglow.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+      </video>
     </div>
     <div class="intro">
       <h1>Reactive Lighting <span>for macOS.</span> <span>Open-Source.</span></h1>
@@ -190,7 +193,16 @@
       </div>
       <p class="note">Free · macOS 14+ · Apple silicon</p>
     </div>
-    <label class="preview"><input type="checkbox" role="switch" checked> Preview lighting</label>
+    <div class="demo-controls">
+      <label class="preview"><input type="checkbox" role="switch" checked> Preview lighting</label>
+      <label class="motion" title="Show movie instead of still image">
+        <input type="checkbox" checked aria-label="Show movie instead of still image">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="17" height="17" aria-hidden="true">
+          <path class="pause" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
+          <path class="play" d="M5 2l12 8-12 8z"/>
+        </svg>
+      </label>
+    </div>
   </section>
 
   <section id="how-it-works" class="explanation wrap">
@@ -257,6 +269,7 @@
 <footer class="site-footer"><div class="wrap">
   <span>© 2026 Jan de Boer</span>
   <nav aria-label="Legal information"><a href="/en/docs/">Guide</a><a href="https://github.com/Janldeboer/Backglow">GitHub</a><a href="/en/privacy/">Privacy</a><a href="/en/legal/">Legal Notice</a></nav>
+  <small class="credit"><a href="https://studio.blender.org/projects/singularity/">Singularity</a> · (CC) Blender Foundation | <a href="https://studio.blender.org/">studio.blender.org</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Excerpts trimmed, cropped and composited into the render without sound.</small>
 </div></footer>
 </body>
 </html>

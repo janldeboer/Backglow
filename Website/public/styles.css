@@ -145,14 +145,41 @@ address { font-style: normal; }
   background: linear-gradient(90deg, #0d0e10ea, #0d0e10ba 19%, #0d0e104d 33%, transparent 46%),
               linear-gradient(transparent 84%, #10111240 92%, var(--bg));
 }
-/* Both Cycles renders share the same camera. Only the LED power changes. */
+/* One decoded frame holds both lighting states, so switching never seeks. */
+.scene { overflow: hidden; }
+.scene video, .motion { display: none; }
+.demo-controls {
+  display: flex; align-items: center; gap: 12px;
+  position: absolute; bottom: 3vw; left: var(--gutter);
+}
+.credit { flex-basis: 100%; }
+.credit a { text-decoration: underline; text-underline-offset: 3px; }
+@supports selector(:has(:checked)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero:has(.motion input:checked) video {
+      display: block; position: absolute; inset: 0; width: 100%; height: 200%;
+      pointer-events: none;
+    }
+    .hero:has(.preview input:not(:checked)) video { transform: translateY(-50%); }
+    .motion { display: grid; place-items: center; cursor: pointer; }
+    .motion input, .motion svg { grid-area: 1 / 1; }
+    .motion input {
+      appearance: none; width: 44px; height: 44px; margin: 0; cursor: pointer;
+      background: transparent; border: 0; border-radius: 50%;
+    }
+    .motion input:hover { background: #ffffff14; }
+    .motion input:focus-visible { outline: 2px solid white; }
+    .motion svg { pointer-events: none; }
+    .motion input:checked + svg .play, .motion input:not(:checked) + svg .pause { display: none; }
+  }
+}
 .scene .unlit { position: absolute; inset: 0; opacity: 0; }
 .preview { display: none; }
 @supports selector(:has(:checked)) {
   .hero:has(.preview input:not(:checked)) .unlit { opacity: 1; }
   .preview {
-    display: inline-grid; grid-template-columns: auto auto; gap: 11px; align-items: center; position: absolute;
-    bottom: 3vw; left: var(--gutter); min-height: 44px; cursor: pointer;
+    display: inline-grid; grid-template-columns: auto auto; gap: 11px; align-items: center;
+    min-height: 44px; cursor: pointer;
     font-weight: 500; font-size: 0.94rem; user-select: none;
   }
 }
@@ -241,7 +268,7 @@ address { font-style: normal; }
   .actions a { font-size: 0.94rem; }
   .actions .button { padding: 13px 15px; }
   .lead { max-width: 37vw; }
-  .preview { bottom: 12px; }
+  .demo-controls { bottom: 12px; }
   .scene { mask-image: linear-gradient(transparent, black 12%); }
 }
 @media (max-width: 900px) {
@@ -259,7 +286,7 @@ address { font-style: normal; }
   .intro { padding-inline: var(--gutter); max-width: 38rem; margin-top: 24px; text-align: center; }
   .hero h1 { font-size: min(7.25vw, 2.65rem); }
   .lead { max-width: 42ch; margin: 16px auto 22px; font-size: 1.0625rem; }
-  .preview { position: static; order: -1; }
+  .demo-controls { position: static; order: -1; }
   .hero .actions { justify-content: center; }
   .hero .actions a { font-size: 0.9rem; }
   .home .split, .features { grid-template-columns: 1fr; gap: 30px; }

@@ -6,7 +6,7 @@ What changed in each Backglow version, newest first. The release notes for each 
 
 ### New
 
-- Compare the same desk with the lights on and off on the website. Both views and the landscape on the display were rendered in Blender.
+- Switch the lighting on and off during a short clip from Blender Studio’s *Singularity* on the website. The preview simulates 108 WS2812B LEDs using Backglow’s color processing. A still image is available for reduced motion.
 - Adalight: Backglow can send colors in the Adalight format, which WLED, HyperHDR's HyperSerial and many Arduino sketches understand. Choose it under **Gerät → Protokoll**. The default, **Automatisch**, uses Adalight with Backglow's firmware from this version and the older `led`/`les` stream otherwise. Adalight needs less than half the bytes per LED, so the output rate can roughly double at the same baud rate.
 - The firmware accepts Adalight frames next to `led`/`les` and reports this to the app.
 - Firmware installation in the app: **Gerät → Firmware** writes the firmware that ships with Backglow to an ESP32 or ESP8266 over USB, with a choice of the LED data pin (the board's default, GPIO2 as in the original sketch, or GPIO4, pin D2, on a NodeMCU). The chip is checked before anything is written, ESP32 images are verified afterwards, and a profile on the controller is kept. No Python, PlatformIO or esptool needed.

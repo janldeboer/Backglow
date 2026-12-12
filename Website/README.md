@@ -10,7 +10,7 @@ Static landing and docs page in German (`/`) and English (`/en/`), like the app.
 | `/impressum/` | `/en/legal/` |
 
 - `public/`: the site. Screenshots in `public/assets/screens/<language>/` come from `Backglow.app --screenshots <folder> -AppleLanguages "(en)"` (dark variants, converted to 1600 px JPEG), so they show the demo image and no private screen content. `assets/icon.png` is an `ictool` render of `AppBundle/Backglow.icon`.
-- `artwork/`: Blender sources for the two lighting states in `public/assets/backglow.webp` and `public/assets/backglow-off.webp`. Only the WebP files ship with the page.
+- `artwork/`: Blender and BackglowCore sources for the lighting preview. The page serves one local movie and two still images.
 - `deploy/`: nginx config, Compose project `backglow-website` and the Traefik router file.
 
 ## Search and AI metadata
@@ -30,19 +30,33 @@ python3 -m http.server 4341 --bind 127.0.0.1 --directory Website/public
 
 ## Rendering the lighting preview
 
-The optional artwork workflow uses Blender 5.3 with Cycles and the WebP encoder `cwebp`. From the repository root, run these commands in a shell. Use a fresh output directory to keep any hand-edited scenes.
+The optional workflow uses Blender 5.3 with Cycles, Swift, Python 3 with NumPy and OpenCV, FFmpeg with libx264 and cwebp. Run from the repository root in a fresh output directory. Set FILM to the [Blender Studio SDR release](https://video.blender.org/w/4pSeQCu9XXz9wWMh5gTNMf) (2578 × 1080 at 24 fps, SHA-256 `1fa17c5b96ff5c838867f4f15c002e128588fc6e8818b21b5fbb6d89efc359bf`).
 
 ```sh
 export DEST="$(mktemp -d)"
 blender -b --factory-startup --python-exit-code 1 -P Website/artwork/lake.py
 blender -b --factory-startup --python-exit-code 1 -P Website/artwork/desk.py
-cwebp -q 90 -m 6 -sharp_yuv "$DEST/Backglow.png" -o Website/public/assets/backglow.webp
-cwebp -q 90 -m 6 -sharp_yuv "$DEST/Backglow-off.png" -o Website/public/assets/backglow-off.webp
+swiftc -O Sources/BackglowCore/*.swift Website/artwork/Simulate.swift -o "$DEST/Simulate"
+python3 Website/artwork/movie.py "$FILM" --prepare
+blender -b "$DEST/Backglow.blend" --python-exit-code 1 -P Website/artwork/animate.py
+blender -b "$DEST/Backglow.blend" --python-exit-code 1 -P Website/artwork/transport.py
+python3 Website/artwork/movie.py "$FILM"
+cp "$DEST/backglow.mp4" Website/public/assets/
+for name in backglow backglow-off; do
+  cwebp -q 90 -sharp_yuv "$DEST/movie-$name.png" -o "Website/public/assets/$name.webp"
+done
 ```
 
-`Afterglow.blend` contains the procedural lake, terrain and sky. The second script packs its rendered PNG into `Backglow.blend` and samples its edges in linear light. It adjusts saturation and brightness for the illustration. The 56 area lights approximate groups of LEDs, without modeling a particular strip or calibration. Frame 1 powers them on and frame 2 powers them off. The display, room lighting and camera stay fixed. To change the landscape, render it first and rerun the desk script to resample the colors.
+The lake and original desk scripts build the base scene. The animation replaces the original lights and texture. Keep `Screen.mp4` beside `Backglow-WS2812B.blend`. The latter has all 240 frames keyed for direct Cycles rendering. `Rear.png` is an inspection view with the wall removed.
 
-Keep both renders at 2:1. The camera places the monitor axis at two thirds of the image width. The mobile layout crops the left third so the display sits in the middle. Adjust the panel angle on the `Panel tilt` object to rotate the screen and LEDs together. If the aspect ratio or resolution changes, update the HTML dimensions, Open Graph metadata and mobile crop in both languages.
+- The simulated 27-inch display has a 10° tilt. The strip follows a 36 × 20 perimeter with corners counted once, starting at top left and going clockwise as seen from the front. That gives 108 WS2812B packages at 60 per metre (1.80 m). The 10 mm ribbon, 5 mm packages and 4 mm diffuse apertures are modeling assumptions.
+- The edit is sampled at 960 × 540 and 24 fps by the CPU reference path from BackglowCore, with saturation 1.65, gamma 1.45 and smoothing 0.25. It uses 60 Hz Adalight updates, simulated at 230400 baud. One warm-up pass preserves the spring state across the loop. The average drive accounts for the firmware brightness of 50/255. The optical output and exposure are illustrative and have not been calibrated against a physical strip.
+- For the web encode, Cycles bakes the room and each LED separately. The compositor combines the contributions in linear light and approximates display reflections with eight emitting regions. Delete the generated transport directory before changing the geometry or materials.
+- The two 1920 × 960 views share one square H.264 frame. CSS reveals one half at a time to keep the switch synchronized. The screen axis is at two thirds of the width, centered after cropping on mobile. Still images support reduced motion and a manual switch to a static preview.
+
+### Film credit
+
+[Singularity](https://studio.blender.org/projects/singularity/) · (CC) Blender Foundation | [studio.blender.org](https://studio.blender.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The movie and posters include cropped, silent excerpts (03:25–03:30 and 05:18.5–05:25.5) with crossfades, composited into the display. Keep the attribution in both page footers when redistributing the media.
 
 ## Privacy
 
