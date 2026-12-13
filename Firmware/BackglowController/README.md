@@ -82,7 +82,7 @@ Apple silicon. Without Rosetta, build on a Linux host over SSH: PlatformIO is se
 there under `/opt/backglow-firmware` on first use and the images are copied back.
 
 ```sh
-BACKGLOW_BUILD_HOST=lab ./scripts/build-firmware.sh
+BACKGLOW_BUILD_HOST=my-linux-host ./scripts/build-firmware.sh
 ```
 
 ## Profile behavior

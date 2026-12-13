@@ -14,7 +14,7 @@ set -euo pipefail
 # for Intel Macs and needs Rosetta on Apple silicon. Without Rosetta, build on a Linux
 # host over SSH instead; PlatformIO is set up there on first use under /opt/backglow-firmware:
 #
-#   BACKGLOW_BUILD_HOST=lab ./scripts/build-firmware.sh
+#   BACKGLOW_BUILD_HOST=my-linux-host ./scripts/build-firmware.sh
 project_dir="${0:A:h:h}"
 firmware_dir="$project_dir/Firmware/BackglowController"
 output_dir="$project_dir/AppBundle/Firmware"
