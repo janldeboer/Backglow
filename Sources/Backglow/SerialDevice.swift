@@ -33,9 +33,17 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
     /// Reported by Backglow's firmware from 3.4 on; nil for older or other firmware.
     @Published private(set) var controllerFirmwareVersion: FirmwareVersion?
     @Published private(set) var isSavingProfile = false
+    /// Capabilities and hardware config reported by firmware supporting the versioned config protocol.
+    @Published private(set) var capabilities: ControllerCapabilities?
+    @Published private(set) var storedHardwareConfig: ControllerHardwareConfig?
+    @Published private(set) var hardwareConfigReady = false
+    @Published private(set) var isSavingHardwareConfig = false
+    @Published private(set) var hardwareConfigStatus: String?
     /// The listed port that is open right now.
     @Published private(set) var connectedPort: SerialPortChoice?
     var onProfileLoaded: ((ControllerProfile) -> Void)?
+    var onHardwareConfigLoaded: ((ControllerHardwareConfig) -> Void)?
+    var onCapabilitiesLoaded: ((ControllerCapabilities) -> Void)?
     var onControllerIdentified: ((String) -> Void)?
     /// After USB serial ports appeared or disappeared and the list was refreshed.
     var onPortsChanged: (() -> Void)?
@@ -52,6 +60,9 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
     private var controllerCapacity = 0
     private var expectedSave: [UInt8]?
     private var expectedRevision: UInt32?
+    private var currentHardwareRevision: UInt32 = 0
+    private var expectedHardwareSave: [UInt8]?
+    private var expectedHardwareRevision: UInt32?
     private var initializingStorage = false
     private var connectingPort: SerialPortChoice?
     private var portObservers: [NSObjectProtocol] = []
@@ -148,6 +159,47 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
         sendControl(frame)
     }
 
+    var supportsConfigProtocol: Bool {
+        controllerFeatures.contains(.configProtocol)
+    }
+
+    func requestCapabilities() {
+        guard isConnected, supportsConfigProtocol,
+              let frame = ControllerFrame(.getCapabilities).encoded() else { return }
+        sendControl(frame)
+    }
+
+    func reloadHardwareConfig() {
+        guard isConnected, supportsProfiles, supportsConfigProtocol,
+              let frame = ControllerFrame(.getConfig,
+                                          payload: ControllerConfigCodec.getPayload(section: .hardware)).encoded() else { return }
+        hardwareConfigReady = false
+        sendControl(frame)
+    }
+
+    func saveHardwareConfig(_ config: ControllerHardwareConfig) {
+        guard isConnected, supportsProfiles, supportsConfigProtocol, hardwareConfigReady, !isSavingHardwareConfig,
+              let bytes = config.encoded(),
+              let frame = ControllerFrame(.setConfig,
+                                          payload: ControllerConfigCodec.setPayload(section: .hardware,
+                                                                                    revision: currentHardwareRevision,
+                                                                                    data: bytes)).encoded() else {
+            hardwareConfigStatus = String(localized: "Hardware-Konfiguration kann gerade nicht gespeichert werden")
+            return
+        }
+        expectedHardwareSave = bytes
+        isSavingHardwareConfig = true
+        hardwareConfigStatus = String(localized: "Schreibe Hardware-Konfiguration…")
+        sendControl(frame)
+        let token = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.generation == token, self.isSavingHardwareConfig else { return }
+            self.expectedHardwareSave = nil; self.expectedHardwareRevision = nil
+            self.isSavingHardwareConfig = false; self.hardwareConfigReady = false
+            self.hardwareConfigStatus = String(localized: "Keine Bestätigung erhalten – erneut laden")
+        }
+    }
+
     func initializeStorage() {
         guard isConnected, canInitializeStorage,
               let frame = ControllerFrame(.initializeStorage).encoded() else { return }
@@ -178,9 +230,10 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
         controllerFeatures = []
         controllerFirmwareVersion = nil
         currentRevision = 0
-        expectedSave = nil
-        expectedRevision = nil
-        isSavingProfile = false
+        expectedSave = nil; expectedRevision = nil; isSavingProfile = false
+        capabilities = nil; storedHardwareConfig = nil; hardwareConfigReady = false
+        isSavingHardwareConfig = false; hardwareConfigStatus = nil
+        currentHardwareRevision = 0; expectedHardwareSave = nil; expectedHardwareRevision = nil
         profileStatus = String(localized: "Prüfe Controller-Protokoll…")
     }
 
@@ -280,7 +333,15 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
             expectedRevision = nil
             isSavingProfile = false
             profileReady = false
-            profileStatus = String(localized: "Controller hat den Befehl abgelehnt (Code \(Int(code)))")
+            if isSavingHardwareConfig {
+                expectedHardwareSave = nil
+                expectedHardwareRevision = nil
+                isSavingHardwareConfig = false
+                hardwareConfigReady = false
+                hardwareConfigStatus = String(localized: "Controller hat den Befehl abgelehnt (Code \(Int(code)))")
+            } else {
+                profileStatus = String(localized: "Controller hat den Befehl abgelehnt (Code \(Int(code)))")
+            }
         case .features:
             guard recognizedProtocol, let flags = frame.payload.first else { return }
             controllerFeatures = ControllerFeatures(rawValue: flags)
@@ -288,7 +349,52 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
                 controllerFirmwareVersion = FirmwareVersion(major: Int(frame.payload[1]), minor: Int(frame.payload[2]),
                                                             patch: Int(frame.payload[3]))
             }
-        case .getProfile, .setProfile, .initializeStorage:
+            if supportsConfigProtocol {
+                requestCapabilities()
+                if supportsProfiles { reloadHardwareConfig() }
+            }
+        case .capabilities:
+            guard recognizedProtocol, let parsed = ControllerCapabilities.decode(frame.payload) else { return }
+            capabilities = parsed
+            onCapabilitiesLoaded?(parsed)
+        case .config:
+            guard supportsProfiles,
+                  let (section, revision, data) = ControllerConfigCodec.parseConfigPayload(frame.payload) else { return }
+            if section == .hardware, let config = ControllerHardwareConfig.decode(data) {
+                let wasSave = expectedHardwareSave != nil
+                if let expectedHardwareSave {
+                    guard expectedHardwareRevision == revision, config.encoded() == expectedHardwareSave else {
+                        isSavingHardwareConfig = false; self.expectedHardwareSave = nil
+                        expectedHardwareRevision = nil; hardwareConfigReady = false
+                        hardwareConfigStatus = String(localized: "Rückleseprüfung fehlgeschlagen – unverändert lassen")
+                        return
+                    }
+                    self.expectedHardwareSave = nil; expectedHardwareRevision = nil
+                    isSavingHardwareConfig = false
+                    hardwareConfigStatus = String(localized: "Gespeichert · Revision \(Int(revision)) (Controller startet ggf. neu)")
+                } else {
+                    hardwareConfigStatus = String(localized: "Geladen · Revision \(Int(revision))")
+                }
+                currentHardwareRevision = revision
+                storedHardwareConfig = config
+                hardwareConfigReady = true
+                if !wasSave { onHardwareConfigLoaded?(config) }
+            }
+        case .noConfig:
+            guard supportsProfiles,
+                  let section = ControllerConfigCodec.parseNoConfigPayload(frame.payload),
+                  section == .hardware else { return }
+            storedHardwareConfig = nil
+            currentHardwareRevision = 0
+            hardwareConfigReady = true
+            hardwareConfigStatus = String(localized: "Standard-Pin aktiv – noch keine eigene Hardware-Konfiguration gespeichert")
+        case .configSaved:
+            guard let (section, revision) = ControllerConfigCodec.parseSavedPayload(frame.payload) else { return }
+            if section == .hardware, isSavingHardwareConfig {
+                expectedHardwareRevision = revision
+                reloadHardwareConfig()
+            }
+        case .getProfile, .setProfile, .initializeStorage, .getConfig, .setConfig, .getCapabilities:
             break
         }
     }

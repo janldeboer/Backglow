@@ -16,7 +16,7 @@ project_dir="${0:A:h:h}"
 firmware_dir="$project_dir/Firmware/BackglowController"
 output_dir="$project_dir/AppBundle/Firmware"
 envs=("$@")
-(( ${#envs} )) || envs=(esp32dev esp32dev_gpio2 nodemcuv2 nodemcuv2_gpio2 nodemcuv2_gpio4)
+(( ${#envs} )) || envs=(esp32dev nodemcuv2)
 
 cd "$firmware_dir"
 build_host="${BACKGLOW_BUILD_HOST:-}"

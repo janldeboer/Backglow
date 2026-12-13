@@ -108,6 +108,7 @@ public enum ESPCommand: UInt8, Sendable {
     case flashData = 0x03
     case flashEnd = 0x04
     case sync = 0x08
+    case writeRegister = 0x09
     case readRegister = 0x0a
     case spiAttach = 0x0d
     case flashMD5 = 0x13
@@ -162,6 +163,21 @@ public struct ESPResponse: Equatable, Sendable {
     }
 }
 
+/// Hardware details read from the ESP ROM loader without modifying flash contents.
+public struct ESPHardwareInfo: Equatable, Sendable {
+    public let chip: ESPChip
+    public let magic: UInt32
+    public let macAddress: String?
+    public let chipID: String?
+    public let package: String?
+    public let revision: String?
+    public let cores: Int?
+    public let bluetooth: Bool?
+    public let flashJEDECID: UInt32?
+    public let flashManufacturer: String?
+    public let flashSizeBytes: Int?
+}
+
 /// One file written to one flash address.
 public struct FlashRegion: Equatable, Sendable {
     public let offset: UInt32
@@ -195,22 +211,26 @@ public final class ESPLoader {
         self.link = link
     }
 
-    /// Resets the chip into the ROM loader and returns its type. Tries the reset several
-    /// times with a short and a long delay, as esptool does.
+    /// Resets the chip into the ROM loader and returns its type. Checks first whether the
+    /// chip is already waiting in the loader (e.g. via BOOT+RESET), then tries auto-reset.
     @discardableResult
     public func connect(attempts: Int = 4) throws -> ESPChip {
+        link.discardInput()
+        if trySync(retries: 2) { return try identifyChip() }
         for attempt in 0..<attempts {
             try enterDownloadMode(delay: attempt % 2 == 0 ? 0.05 : 0.55)
-            if trySync() {
-                let magic = try command(.readRegister, payload: ESPCommand.words(ESPCommand.chipDetectRegister)).value
-                guard let found = ESPChip.allCases.first(where: { $0.magicValue == magic }) else {
-                    throw ESPLoaderError.unsupportedChip(magic)
-                }
-                chip = found
-                return found
-            }
+            if trySync() { return try identifyChip() }
         }
         throw ESPLoaderError.noResponse
+    }
+
+    private func identifyChip() throws -> ESPChip {
+        let magic = try command(.readRegister, payload: ESPCommand.words(ESPCommand.chipDetectRegister)).value
+        guard let found = ESPChip.allCases.first(where: { $0.magicValue == magic }) else {
+            throw ESPLoaderError.unsupportedChip(magic)
+        }
+        chip = found
+        return found
     }
 
     /// Writes the regions in order. Throws before anything is written if the chip does not
@@ -269,6 +289,147 @@ public final class ESPLoader {
         try link.setLines(dtr: false, rts: false)
     }
 
+    /// Reads chip identity, MAC, silicon details (ESP32), and SPI flash JEDEC ID from the
+    /// ROM loader without erasing or writing flash. Call after `connect()`.
+    public func readHardwareInfo() throws -> ESPHardwareInfo {
+        guard let chip else { throw ESPLoaderError.noResponse }
+        var mac: String?
+        var chipID: String?
+        var package: String?
+        var revision: String?
+        var cores: Int?
+        var bluetooth: Bool?
+
+        switch chip {
+        case .esp8266:
+            let efuse0 = try readRegister(0x3ff0_0050)
+            let efuse1 = try readRegister(0x3ff0_0054)
+            let efuse3 = try readRegister(0x3ff0_005c)
+            let id = ((efuse1 & 0xffff) << 8) | ((efuse0 >> 24) & 0xff)
+            chipID = String(format: "%08X", id)
+            let oui: [UInt8]
+            if efuse3 != 0 {
+                oui = [UInt8((efuse3 >> 16) & 0xff), UInt8((efuse3 >> 8) & 0xff), UInt8(efuse3 & 0xff)]
+            } else if ((efuse1 >> 16) & 0xff) == 0 {
+                oui = [0x18, 0xfe, 0x34]
+            } else if ((efuse1 >> 16) & 0xff) == 1 {
+                oui = [0xac, 0xd0, 0x74]
+            } else {
+                oui = [0x00, 0x00, 0x00]
+            }
+            let bytes = oui + [UInt8((efuse1 >> 8) & 0xff), UInt8(efuse1 & 0xff), UInt8((efuse0 >> 24) & 0xff)]
+            mac = bytes.map { String(format: "%02X", $0) }.joined(separator: ":")
+        case .esp32:
+            let w1 = try readRegister(0x3ff5_a004)
+            let w2 = try readRegister(0x3ff5_a008)
+            let w3 = try readRegister(0x3ff5_a00c)
+            let w5 = try readRegister(0x3ff5_a014)
+            let apb = try readRegister(0x3ff6_607c)
+            let bytes: [UInt8] = [
+                UInt8((w2 >> 8) & 0xff), UInt8(w2 & 0xff),
+                UInt8((w1 >> 24) & 0xff), UInt8((w1 >> 16) & 0xff),
+                UInt8((w1 >> 8) & 0xff), UInt8(w1 & 0xff),
+            ]
+            mac = bytes.map { String(format: "%02X", $0) }.joined(separator: ":")
+            let al3ID = UInt32(bytes[0]) | (UInt32(bytes[1]) << 8) | (UInt32(bytes[2]) << 16) | (UInt32(bytes[3]) << 24)
+            chipID = String(format: "%08X", al3ID)
+            let revBits = (((apb >> 31) & 1) << 2) | (((w5 >> 20) & 1) << 1) | ((w3 >> 15) & 1)
+            let revMap: [UInt32: String] = [0: "v0", 1: "v1", 3: "v2", 7: "v3"]
+            revision = revMap[revBits] ?? "raw-\(revBits)"
+            let pkg = ((w3 >> 9) & 0x7) | (((w3 >> 2) & 1) << 3)
+            let pkgMap: [UInt32: String] = [
+                0: "ESP32-D0WDQ6", 1: "ESP32-D0WD", 2: "ESP32-D2WD",
+                4: "ESP32-U4WDH", 5: "ESP32-PICO-D4", 6: "ESP32-PICO-V3-02",
+            ]
+            package = pkgMap[pkg] ?? "pkg-\(pkg)"
+            cores = (w3 & 1) != 0 ? 1 : 2
+            bluetooth = (w3 & 2) == 0
+        }
+
+        let jedec = try? readSPIFlashJEDECID(for: chip)
+        let manufacturer = jedec.map { Self.flashManufacturerName(UInt8($0 & 0xff)) }
+        let sizeBytes = jedec.flatMap { Self.flashSize(capacityByte: UInt8(($0 >> 16) & 0xff)) }
+        return ESPHardwareInfo(
+            chip: chip, magic: chip.magicValue, macAddress: mac, chipID: chipID,
+            package: package, revision: revision, cores: cores, bluetooth: bluetooth,
+            flashJEDECID: jedec, flashManufacturer: manufacturer, flashSizeBytes: sizeBytes
+        )
+    }
+
+    private func readRegister(_ address: UInt32) throws -> UInt32 {
+        try command(.readRegister, payload: ESPCommand.words(address)).value
+    }
+
+    private func writeRegister(_ address: UInt32, value: UInt32, mask: UInt32 = 0xffff_ffff, delay: UInt32 = 0) throws {
+        try command(.writeRegister, payload: ESPCommand.words(address, value, mask, delay))
+    }
+
+    private func readSPIFlashJEDECID(for chip: ESPChip) throws -> UInt32? {
+        switch chip {
+        case .esp32:
+            try command(.spiAttach, payload: ESPCommand.words(0, 0))
+            let base: UInt32 = 0x3ff4_2000
+            let oldUsr = try readRegister(base + 0x1c)
+            let oldUsr2 = try readRegister(base + 0x24)
+            defer {
+                try? writeRegister(base + 0x1c, value: oldUsr)
+                try? writeRegister(base + 0x24, value: oldUsr2)
+            }
+            try writeRegister(base + 0x1c, value: (1 << 31) | (1 << 28))
+            try writeRegister(base + 0x2c, value: 23)
+            try writeRegister(base + 0x24, value: (7 << 28) | 0x9f)
+            try writeRegister(base + 0x80, value: 0)
+            try writeRegister(base + 0x00, value: 1 << 18)
+            for _ in 0..<10 {
+                if (try readRegister(base + 0x00)) & (1 << 18) == 0 { break }
+                link.pause(0.01)
+            }
+            let value = try readRegister(base + 0x80) & 0x00ff_ffff
+            return value == 0 ? nil : value
+        case .esp8266:
+            try command(.flashBegin, payload: ESPCommand.words(0, 0, UInt32(ESPCommand.blockSize), 0))
+            let base: UInt32 = 0x6000_0200
+            let oldUsr = try readRegister(base + 0x1c)
+            let oldUsr2 = try readRegister(base + 0x24)
+            defer {
+                try? writeRegister(base + 0x1c, value: oldUsr)
+                try? writeRegister(base + 0x24, value: oldUsr2)
+            }
+            try writeRegister(base + 0x1c, value: (1 << 31) | (1 << 28))
+            try writeRegister(base + 0x20, value: 23 << 8)
+            try writeRegister(base + 0x24, value: (7 << 28) | 0x9f)
+            try writeRegister(base + 0x40, value: 0)
+            try writeRegister(base + 0x00, value: 1 << 18)
+            for _ in 0..<10 {
+                if (try readRegister(base + 0x00)) & (1 << 18) == 0 { break }
+                link.pause(0.01)
+            }
+            let value = try readRegister(base + 0x40) & 0x00ff_ffff
+            return value == 0 ? nil : value
+        }
+    }
+
+    private static func flashManufacturerName(_ id: UInt8) -> String {
+        switch id {
+        case 0xef: "Winbond"
+        case 0xc8: "GigaDevice"
+        case 0xe0: "BergMicro"
+        case 0x20: "XMC/ST"
+        case 0x68: "Boya"
+        case 0x5e: "Zbit"
+        case 0x85: "Puya"
+        case 0xc2: "Macronix"
+        case 0x0b: "XTX"
+        case 0x1c: "EON"
+        default: String(format: "0x%02X", id)
+        }
+    }
+
+    private static func flashSize(capacityByte: UInt8) -> Int? {
+        guard (0x10...0x1a).contains(capacityByte) else { return nil }
+        return 1 << Int(capacityByte)
+    }
+
     // MARK: - Protocol
 
     /// GPIO0 low while EN rises selects the ROM loader. Both lines are set together, which
@@ -287,8 +448,8 @@ public final class ESPLoader {
         pending.removeAll()
     }
 
-    private func trySync() -> Bool {
-        for _ in 0..<5 {
+    private func trySync(retries: Int = 5) -> Bool {
+        for _ in 0..<retries {
             if (try? command(.sync, payload: ESPCommand.syncPayload, timeout: 0.1)) != nil {
                 // The ROM answers a sync several times; drop the extra answers.
                 link.pause(0.05)

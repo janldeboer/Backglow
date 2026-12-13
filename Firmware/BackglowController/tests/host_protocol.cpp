@@ -23,7 +23,7 @@ int main() {
   assert(Serial.output[4] == kHello && Serial.output[5] == 8);
   assert(std::equal(kMagic, kMagic + 4, Serial.output.begin() + 16));
   assert(Serial.output[20] == kFeatures && Serial.output[21] == 4);
-  assert(Serial.output[22] == kFeatureAdalight);
+  assert(Serial.output[22] == (kFeatureAdalight | kFeatureConfigProtocol));
   assert(Serial.output[23] == BACKGLOW_FIRMWARE_VERSION_MAJOR &&
          Serial.output[24] == BACKGLOW_FIRMWARE_VERSION_MINOR &&
          Serial.output[25] == BACKGLOW_FIRMWARE_VERSION_PATCH);
@@ -118,4 +118,54 @@ int main() {
   hasProfile = false; revision = 0; activeSlot = -1; outputLEDs = kDefaultLEDs;
   loadProfile();
   assert(hasProfile && revision == 1 && memcmp(profile, p, kProfileBytes) == 0);
+
+  // Versioned config protocol: capabilities, section 1 (layout) and section 2 (hardware).
+  Serial.output.clear();
+  command(kGetCapabilities);
+  assert(Serial.output[4] == kCapabilities);
+  assert(Serial.output[6] == kChipFamily && Serial.output[7] == 18 && Serial.output[8] == 18);
+  assert(Serial.output[9] == kSupportedSectionMask && Serial.output[10] == sizeof(kSafePins));
+  Serial.output.clear();
+
+  // Section 1 through kGetConfig returns the same profile saved via legacy kSetProfile.
+  uint8_t sec1 = kSectionLayout;
+  command(kGetConfig, &sec1, 1);
+  assert(Serial.output[4] == kConfig && Serial.output[5] == 1 + 4 + kProfileBytes);
+  assert(Serial.output[6] == kSectionLayout && read32(Serial.output.data() + 7) == 1);
+  assert(memcmp(Serial.output.data() + 11, p, kProfileBytes) == 0);
+  Serial.output.clear();
+
+  // Section 2 (hardware) starts empty, rejects unsafe pins, saves a valid pin & color order.
+  uint8_t sec2 = kSectionHardware;
+  command(kGetConfig, &sec2, 1);
+  assert(Serial.output[4] == kNoConfig && Serial.output[6] == kSectionHardware);
+  Serial.output.clear();
+
+  uint8_t badHw[1 + 4 + kHardwareBytes] = {kSectionHardware, 0, 0, 0, 0, 1, 99, 0, 0, 50, 0, 0, 0};
+  command(kSetConfig, badHw, sizeof(badHw));
+  assert(Serial.output[4] == kError && Serial.output[6] == kInvalidProfile);
+  Serial.output.clear();
+
+  uint8_t goodHw[1 + 4 + kHardwareBytes] = {kSectionHardware, 0, 0, 0, 0, 1, 4, 0, 1, 80, 0, 0, 0};
+  restartAt = 0;
+  command(kSetConfig, goodHw, sizeof(goodHw));
+  assert(Serial.output[4] == kConfigSaved && Serial.output[6] == kSectionHardware);
+  assert(read32(Serial.output.data() + 7) == 1 && restartAt != 0);
+  Serial.output.clear();
+
+  // Identical hardware write skips flash bump.
+  goodHw[1] = 1;
+  command(kSetConfig, goodHw, sizeof(goodHw));
+  assert(Serial.output[4] == kConfigSaved && read32(Serial.output.data() + 7) == 1);
+  Serial.output.clear();
+
+  // Reboot loads the saved pin (GPIO4), RGB color order (1), and max brightness (80).
+  hasHardware = false; hwRevision = 0; activeHwSlot = -1;
+  activeDataPin = kDefaultDataPin; activeColorOrder = 0; activeMaxBrightness = kDefaultMaxBrightness;
+  loadProfile();
+  initFastLED();
+  assert(hasHardware && hwRevision == 1 && activeDataPin == 4 && activeColorOrder == 1 && activeMaxBrightness == 80);
+  assert(FastLED.pin == 4 && FastLED.brightness == 80);
+  CRGB mapped = makeColor(10, 20, 30); // RGB order through GRB FastLED swaps R & G
+  assert(mapped.r == 20 && mapped.g == 10 && mapped.b == 30);
 }

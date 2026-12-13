@@ -31,6 +31,16 @@
         }
       }
     },
+    "%lld / 255": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / 255"
+          }
+        }
+      }
+    },
     "%lld Zonen": {
       "localizations": {
         "de": {
@@ -147,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Active LEDs"
+          }
+        }
+      }
+    },
+    "Aktiver Daten-Pin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active data pin"
           }
         }
       }
@@ -957,6 +977,16 @@
         }
       }
     },
+    "Farbreihenfolge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color order"
+          }
+        }
+      }
+    },
     "Farbtemperatur": {
       "localizations": {
         "en": {
@@ -1093,6 +1123,16 @@
         }
       }
     },
+    "Geladen · Revision %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded · Revision %lld"
+          }
+        }
+      }
+    },
     "Gelb": {
       "localizations": {
         "en": {
@@ -1153,6 +1193,16 @@
         }
       }
     },
+    "Gespeichert · Revision %lld (Controller startet ggf. neu)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved · Revision %lld (controller may restart)"
+          }
+        }
+      }
+    },
     "Gestoppt": {
       "localizations": {
         "en": {
@@ -1209,6 +1259,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Green"
+          }
+        }
+      }
+    },
+    "Hardware speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save hardware"
+          }
+        }
+      }
+    },
+    "Hardware-Konfiguration": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware configuration"
+          }
+        }
+      }
+    },
+    "Hardware-Konfiguration kann gerade nicht gespeichert werden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot save hardware configuration right now"
           }
         }
       }
@@ -1395,6 +1475,16 @@
         }
       }
     },
+    "Keine Bestätigung erhalten – erneut laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No confirmation received – reload"
+          }
+        }
+      }
+    },
     "Kombination gemerkt: %@": {
       "localizations": {
         "en": {
@@ -1411,6 +1501,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LED Layout"
+          }
+        }
+      }
+    },
+    "LED-Daten-Pin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LED data pin"
           }
         }
       }
@@ -1537,6 +1637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Magenta"
+          }
+        }
+      }
+    },
+    "Max. Helligkeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max brightness"
           }
         }
       }
@@ -1817,6 +1927,16 @@
         }
       }
     },
+    "Rückleseprüfung fehlgeschlagen – unverändert lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readback check failed – leaving unchanged"
+          }
+        }
+      }
+    },
     "Schreibe Bereich %lld von %lld…": {
       "localizations": {
         "de": {
@@ -1829,6 +1949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Writing area %1$lld of %2$lld…"
+          }
+        }
+      }
+    },
+    "Schreibe Hardware-Konfiguration…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing hardware configuration…"
           }
         }
       }
@@ -1899,6 +2029,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Columns"
+          }
+        }
+      }
+    },
+    "Standard-Pin aktiv – noch keine eigene Hardware-Konfiguration gespeichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default pin active – no custom hardware configuration saved yet"
           }
         }
       }
@@ -2229,6 +2369,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose the display under Image Source, connect the controller under Device, then remember the combination. When both are plugged in, Backglow connects and switches the lights on in the chosen mode; when either is missing, they go off again. Only a port with the same USB ID and serial number is opened, or, without a serial number, only on the same USB socket. If the firmware reports a device ID, it has to match too before any colors are sent."
+          }
+        }
+      }
+    },
+    "Wählt den GPIO-Pin, die Farbreihenfolge und die Helligkeitsgrenze direkt auf dem Controller, ohne die Firmware neu zu flashen. Bei Änderungen startet der Controller kurz neu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the GPIO pin, color order, and brightness limit directly on the controller without reflashing the firmware. The controller restarts briefly when changed."
           }
         }
       }

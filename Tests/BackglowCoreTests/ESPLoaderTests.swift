@@ -9,6 +9,8 @@ private final class SimulatedROM: ESPSerialLink {
     var commands: [UInt8] = []
     var flashBegins: [[UInt32]] = []
     /// Resets that do not reach the loader, like a board whose auto-reset is slow.
+    var registers = [UInt32: UInt32]()
+    var flashJEDECID: UInt32 = 0
     var ignoredResets = 0
     var respondsAtAll = true
     var corruptAfterWrite = false
@@ -69,7 +71,20 @@ private final class SimulatedROM: ESPSerialLink {
         case .sync:
             for _ in 0..<(chip == .esp32 ? 8 : 1) { respond(command) }
         case .readRegister:
-            respond(command, value: word(0) == 0x4000_1000 ? chip.magicValue : 0)
+            let address = word(0)
+            let value = address == 0x4000_1000 ? chip.magicValue : (registers[address] ?? 0)
+            respond(command, value: value)
+        case .writeRegister:
+            let address = word(0)
+            registers[address] = word(1)
+            if address == 0x6000_0200 {
+                registers[address] = 0
+                registers[0x6000_0240] = flashJEDECID
+            } else if address == 0x3ff4_2000 {
+                registers[address] = 0
+                registers[0x3ff4_2080] = flashJEDECID
+            }
+            respond(command)
         case .spiAttach:
             XCTAssertEqual(chip, .esp32)
             respond(command)
@@ -230,5 +245,41 @@ final class ESPLoaderTests: XCTestCase {
         XCTAssertLessThan(FirmwareVersion("3.3.9")!, FirmwareVersion("3.4.0")!)
         XCTAssertLessThan(FirmwareVersion("3.4.0")!, FirmwareVersion("10.0.0")!)
         XCTAssertEqual(FirmwareVersion("3.4.0")!.description, "3.4.0")
+    }
+
+    func testReadsHardwareInfoForESP8266AndESP32() throws {
+        let rom8266 = SimulatedROM(chip: .esp8266)
+        rom8266.registers[0x3ff0_0050] = 0x1889_0000
+        rom8266.registers[0x3ff0_0054] = 0x0200_d059
+        rom8266.registers[0x3ff0_005c] = 0x00f4_cfa2
+        rom8266.flashJEDECID = 0x0016_4068
+        let loader8266 = ESPLoader(link: rom8266)
+        try loader8266.connect()
+        let info8266 = try loader8266.readHardwareInfo()
+        XCTAssertEqual(info8266.chip, .esp8266)
+        XCTAssertEqual(info8266.macAddress, "F4:CF:A2:D0:59:18")
+        XCTAssertEqual(info8266.chipID, "00D05918")
+        XCTAssertEqual(info8266.flashJEDECID, 0x164068)
+        XCTAssertEqual(info8266.flashManufacturer, "Boya")
+        XCTAssertEqual(info8266.flashSizeBytes, 4 * 1024 * 1024)
+
+        let rom32 = SimulatedROM(chip: .esp32)
+        rom32.registers[0x3ff5_a004] = 0x1122_3344
+        rom32.registers[0x3ff5_a008] = 0x0000_aabb
+        rom32.registers[0x3ff5_a00c] = (1 << 15) | (1 << 9) // rev bit0 + ESP32-D0WD + dual core + BT
+        rom32.registers[0x3ff5_a014] = (1 << 20) // rev bit1
+        rom32.registers[0x3ff6_607c] = (1 << 31) // rev bit2 -> v3
+        rom32.flashJEDECID = 0x0016_40ef // Winbond 4 MB
+        let loader32 = ESPLoader(link: rom32)
+        try loader32.connect()
+        let info32 = try loader32.readHardwareInfo()
+        XCTAssertEqual(info32.chip, .esp32)
+        XCTAssertEqual(info32.macAddress, "AA:BB:11:22:33:44")
+        XCTAssertEqual(info32.package, "ESP32-D0WD")
+        XCTAssertEqual(info32.revision, "v3")
+        XCTAssertEqual(info32.cores, 2)
+        XCTAssertEqual(info32.bluetooth, true)
+        XCTAssertEqual(info32.flashManufacturer, "Winbond")
+        XCTAssertEqual(info32.flashSizeBytes, 4 * 1024 * 1024)
     }
 }

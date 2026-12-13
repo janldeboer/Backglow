@@ -96,7 +96,7 @@ writing, writes and verifies the images and reconnects. Details are in
 
 - `Website/artwork/`: Blender scene generators for the landscape and desk, plus the Three.js mesh export and rendered fallback for the scroll preview.
 - `Website/public/`: German and English landing pages, the browser renderer in `assets/live/`, and setup guides. See [Website/README.md](Website/README.md).
-- `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, and serial packet/profile encoding.
+- `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, ESP ROM loader, firmware manifest, and serial packet / versioned configuration protocol codecs (`ControllerProtocol.swift`, `ControllerConfig.swift`).
 - `Sources/Backglow/ScreenCaptureEngine.swift`: ScreenCaptureKit lifecycle and frame delivery.
 - `Sources/Backglow/GPUZoneReducer.swift` and `Shaders/ZoneAverage.metal`: GPU zone averaging.
 - `Sources/Backglow/LightingModel.swift`: app state, settings, frame processing, and output coordination.
@@ -107,6 +107,8 @@ writing, writes and verifies the images and reconnects. Details are in
 - `Sources/BackglowCore/AutoConnect.swift`: matching remembered display and controller pairs.
 - `Sources/Backglow/SerialDevice.swift`: ORSSerialPort adapter.
 - `Sources/Backglow/USBSerialPortDiscovery.swift`: read-only USB serial discovery.
+- `Sources/Backglow/FirmwareInstaller.swift` and `POSIXSerialLink.swift`: in-app ESP32/ESP8266 firmware installation.
+- `Sources/Backglow/BackglowCLI.swift`, `BackglowCLI+Output.swift` and `ControllerVerifier.swift`: command-line interface for port listing, hardware probing, firmware flashing, and protocol verification.
 
 The previous history remains in Git. The complete older implementation is on `origin/main`; the later architecture experiments are available as `legacy/v2`, `origin/2.1`, `legacy/serial-fix`, and `legacy/2.2-pipeline` in this checkout. Version 3 is a fresh implementation rather than a continuation of the incomplete pipeline rebuild.
 

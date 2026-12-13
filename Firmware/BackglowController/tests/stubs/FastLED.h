@@ -14,8 +14,10 @@ inline constexpr int GRB = 1;
 struct FakeFastLED {
   int shown = 0;
   int count = 0;
-  template<int, int, int> void addLeds(CRGB *, int length) { count = length; }
-  void setBrightness(uint8_t) {}
+  int pin = -1;
+  uint8_t brightness = 0;
+  template<int, int PIN, int> void addLeds(CRGB *, int length) { pin = PIN; count = length; }
+  void setBrightness(uint8_t value) { brightness = value; }
   void show() { ++shown; }
 };
 inline FakeFastLED FastLED;

@@ -22,10 +22,10 @@ clang++ -std=c++17 -DESP32 -DLED_DATA_PIN=18 -I tests/stubs \
 ```
 
 The app installs these images itself under **Gerät → Firmware**. To build the images
-it ships, run `./scripts/build-firmware.sh` from the repository root; it writes them
-with `manifest.json` to `AppBundle/Firmware`. `esp32dev_gpio2` and `nodemcuv2_gpio2`
-are the same firmware with the LED data line on GPIO2, as in the original sketch;
-`nodemcuv2_gpio4` puts it on GPIO4 (pin D2 on a NodeMCU board).
+it ships, run `./scripts/build-firmware.sh` from the repository root; it writes one
+image per board (`esp32dev` and `nodemcuv2`) with `manifest.json` to
+`AppBundle/Firmware`. The LED data pin, color order and brightness cap can be changed
+at runtime through the versioned configuration protocol without reflashing.
 The version in `src/version.h` is reported to the app in the features frame.
 
 PlatformIO's ESP8266 toolchain is built for Intel Macs only and needs Rosetta on
@@ -71,10 +71,30 @@ type (1 byte), payload length (1 byte, maximum 64), payload and CRC16 CCITT
 FALSE (polynomial 0x1021, initial 0xFFFF) over message type, length and payload.
 The probe `AL3?` is the only unframed command. Message types are: hello 1,
 get profile 2, profile 3, set profile 4, saved 5, error 6, no profile 7,
-initialize storage 8, features 9. The firmware sends a features frame right after
-every hello. Its payload holds one byte of flags (bit 0: the firmware accepts
-Adalight frames) and the firmware version as major, minor and patch bytes. Apps up to 3.3 ignore message types they do not know. Initialization is only available after a valid hello from
-the selected controller.
+initialize storage 8, features 9, get config 10, config 11, set config 12,
+no config 13, config saved 14, get capabilities 15, capabilities 16. The firmware
+sends a features frame right after every hello. Its payload holds one byte of flags
+(bit 0: Adalight color frames, bit 1: versioned configuration protocol) and the
+firmware version as major, minor and patch bytes. Apps up to 3.4 ignore unknown
+message types and feature bits. Initialization is only available after a valid
+hello from the selected controller.
+
+### Versioned configuration sections
+
+Messages 10–16 expose typed, versioned configuration sections independent of the
+color stream (`Adalight` or `led`/`les`) and transport:
+
+- **Section 1 (layout & calibration, schema 1, 24 bytes):** Identical to the legacy
+  AL3 profile and backed by the same two-slot storage (`profileA`/`profileB` in ESP32
+  NVS, `/al3-a.bin`/`/al3-b.bin` in ESP8266 LittleFS). Legacy messages 2–5 continue
+  to read and write this section.
+- **Section 2 (hardware, schema 1, 8 bytes):** `schema (1)`, `dataPin (u8)`,
+  `ledType (u8: 0 = WS2812B)`, `colorOrder (u8: 0=GRB, 1=RGB, 2=BRG, 3=RBG, 4=GBR, 5=BGR)`,
+  `maxBrightness (u8: 1..255)`, and three reserved zero bytes. Stored in its own
+  CRC-protected A/B slots (`hwA`/`hwB` or `/cfg-hw-a.bin`/`/cfg-hw-b.bin`). Only
+  GPIO pins from the board's safe whitelist reported by `capabilities` (16) are
+  accepted. Changing pin, color order or brightness triggers a clean restart after
+  saving so FastLED initializes with the new hardware settings.
 
 The 24-byte profile is: schema version (1), physical LED count (u16), active LED
 count (u16), rows (u8), columns (u8), start offset (u16), flags (u8: reverse bit

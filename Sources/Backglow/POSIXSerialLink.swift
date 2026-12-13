@@ -8,10 +8,12 @@ import Foundation
 final class POSIXSerialLink: ESPSerialLink {
     private var descriptor: Int32
 
-    // _IOR('t', 106, int), _IOW('t', 109, int), _IO('t', 13) from <sys/ttycom.h>.
+    // _IOR('t', 106, int), _IOW('t', 109, int), _IO('t', 13) from <sys/ttycom.h>,
+    // _IOW('T', 2, speed_t) (IOSSIOSPEED) from <IOKit/serial/ioss.h>.
     private static let getModemLines: UInt = 0x4004_746a
     private static let setModemLines: UInt = 0x8004_746d
     private static let exclusive: UInt = 0x2000_740d
+    private static let setSpeed: UInt = 0x8004_5402
 
     init(path: String, baudRate: Int = 115_200) throws {
         descriptor = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
@@ -23,8 +25,14 @@ final class POSIXSerialLink: ESPSerialLink {
             cfmakeraw(&options)
             options.c_cflag |= tcflag_t(CLOCAL | CREAD)
             options.c_cflag &= ~tcflag_t(CRTSCTS)
-            try check(cfsetspeed(&options, speed_t(baudRate)))
-            try check(tcsetattr(descriptor, TCSANOW, &options))
+            if cfsetspeed(&options, speed_t(baudRate)) == 0 {
+                try check(tcsetattr(descriptor, TCSANOW, &options))
+            } else {
+                try check(cfsetspeed(&options, speed_t(B115200)))
+                try check(tcsetattr(descriptor, TCSANOW, &options))
+                var customSpeed = UInt32(baudRate)
+                try check(ioctl(descriptor, Self.setSpeed, &customSpeed))
+            }
         } catch {
             Darwin.close(descriptor)
             descriptor = -1

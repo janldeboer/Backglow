@@ -103,15 +103,25 @@ public enum ControllerMessage: UInt8, Sendable {
     case noProfile = 7
     case initializeStorage = 8
     /// Sent by the firmware right after each hello. Payload: one byte of flags
-    /// (bit 0 = the firmware accepts Adalight frames), then the firmware version as
-    /// major, minor and patch bytes. Older apps ignore it.
+    /// (bit 0 = Adalight, bit 1 = versioned configuration protocol), then the firmware
+    /// version as major, minor and patch bytes. Older apps ignore unknown messages and bits.
     case features = 9
+    /// General versioned configuration protocol (BG config v1): read/write typed sections
+    /// and query chip capabilities (safe GPIO pins, active pin, supported sections).
+    case getConfig = 10
+    case config = 11
+    case setConfig = 12
+    case noConfig = 13
+    case configSaved = 14
+    case getCapabilities = 15
+    case capabilities = 16
 }
 
 public struct ControllerFeatures: OptionSet, Equatable, Sendable {
     public let rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
     public static let adalight = ControllerFeatures(rawValue: 1)
+    public static let configProtocol = ControllerFeatures(rawValue: 2)
 }
 
 public struct ControllerFrame: Equatable, Sendable {

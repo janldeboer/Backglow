@@ -32,6 +32,8 @@ final class LightingModel: ObservableObject {
     @Published private(set) var testCorner: LEDCalibration.Corner?
     /// What the last automatic connection did, for the automation page.
     @Published private(set) var autoConnectStatus: String?
+    /// Editable hardware config (GPIO pin, color order, brightness cap) for the connected controller.
+    @Published var pendingHardwareConfig = ControllerHardwareConfig()
 
     let live = LiveState()
     let serial = SerialDevice()
@@ -98,6 +100,13 @@ final class LightingModel: ObservableObject {
         serial.onProfileLoaded = { [weak self] profile in
             self?.change { $0 = profile.applying(to: $0) }
         }
+        serial.onHardwareConfigLoaded = { [weak self] config in
+            self?.pendingHardwareConfig = config
+        }
+        serial.onCapabilitiesLoaded = { [weak self] caps in
+            guard let self, self.serial.storedHardwareConfig == nil else { return }
+            self.pendingHardwareConfig.dataPin = caps.activeDataPin
+        }
         serial.onControllerIdentified = { [weak self] id in self?.verifyController(id) }
         Task { await refreshDisplays() }
         // The screenshot mode never touches real devices.
@@ -115,6 +124,21 @@ final class LightingModel: ObservableObject {
 
     func saveControllerProfile() {
         serial.saveProfile(ControllerProfile(configuration: configuration))
+    }
+
+    var hardwareConfigHasLocalChanges: Bool {
+        if let stored = serial.storedHardwareConfig {
+            return stored.encoded() != pendingHardwareConfig.encoded()
+        }
+        if let caps = serial.capabilities {
+            let defaults = ControllerHardwareConfig(dataPin: caps.activeDataPin)
+            return defaults.encoded() != pendingHardwareConfig.encoded()
+        }
+        return true
+    }
+
+    func saveControllerHardwareConfig() {
+        serial.saveHardwareConfig(pendingHardwareConfig)
     }
 
     func refreshDisplays() async {

@@ -3,6 +3,16 @@ import ServiceManagement
 import SwiftUI
 
 @main
+enum BackglowEntry {
+    static func main() {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if let exitCode = BackglowCLI.runIfRequested(arguments: arguments) {
+            exit(exitCode)
+        }
+        BackglowApp.main()
+    }
+}
+
 struct BackglowApp: App {
     static let mainWindowID = "main"
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -518,6 +528,41 @@ private struct MainWindow: View {
                 }
                 Text("Beim Verbinden werden gespeicherte LED-Anordnung und Farbwerte automatisch geladen. Änderungen bleiben zunächst lokal. Speichern schreibt sie ausdrücklich auf den Controller und prüft sie durch erneutes Lesen. Bildschirmwahl, Bildrate und serieller Anschluss bleiben auf diesem Mac.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            if serial.supportsConfigProtocol, let caps = serial.capabilities {
+                SurfaceCard {
+                    Label("Hardware-Konfiguration", systemImage: "pin")
+                        .font(.headline)
+                    LabeledContent("Aktiver Daten-Pin", value: caps.chipFamily.pinLabel(caps.activeDataPin))
+                    Picker("LED-Daten-Pin", selection: $model.pendingHardwareConfig.dataPin) {
+                        ForEach(caps.availablePins, id: \.self) { pin in
+                            Text(verbatim: caps.chipFamily.pinLabel(pin)).tag(pin)
+                        }
+                    }
+                    .disabled(!serial.supportsProfiles || serial.isSavingHardwareConfig)
+                    Picker("Farbreihenfolge", selection: $model.pendingHardwareConfig.colorOrder) {
+                        ForEach(LEDColorOrder.allCases, id: \.self) { order in
+                            Text(verbatim: order.displayName).tag(order)
+                        }
+                    }
+                    .disabled(!serial.supportsProfiles || serial.isSavingHardwareConfig)
+                    LabeledContent("Max. Helligkeit") {
+                        Stepper("\(model.pendingHardwareConfig.maxBrightness) / 255",
+                                value: $model.pendingHardwareConfig.maxBrightness, in: 5...255, step: 5)
+                            .disabled(!serial.supportsProfiles || serial.isSavingHardwareConfig)
+                    }
+                    if let status = serial.hardwareConfigStatus {
+                        Text(status).foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Button("Hardware speichern") { model.saveControllerHardwareConfig() }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!serial.supportsProfiles || !serial.hardwareConfigReady ||
+                                      serial.isSavingHardwareConfig || !model.hardwareConfigHasLocalChanges)
+                    }
+                    Text("Wählt den GPIO-Pin, die Farbreihenfolge und die Helligkeitsgrenze direkt auf dem Controller, ohne die Firmware neu zu flashen. Bei Änderungen startet der Controller kurz neu.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             firmwareCard
         }

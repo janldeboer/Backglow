@@ -20,10 +20,24 @@ final class FirmwareInstaller: ObservableObject {
     private let queue = DispatchQueue(label: "lighting.firmware.install", qos: .userInitiated)
 
     init(bundle: Bundle = .main) {
-        let folder = bundle.resourceURL?.appendingPathComponent("Firmware", isDirectory: true)
+        let folder = Self.defaultFirmwareFolder(bundle: bundle)
         self.folder = folder
         manifest = folder.flatMap { try? Data(contentsOf: $0.appendingPathComponent("manifest.json")) }
             .flatMap { try? JSONDecoder().decode(FirmwareManifest.self, from: $0) }
+    }
+
+    nonisolated static func defaultFirmwareFolder(bundle: Bundle = .main) -> URL? {
+        let fileManager = FileManager.default
+        if let bundled = bundle.resourceURL?.appendingPathComponent("Firmware", isDirectory: true),
+           fileManager.fileExists(atPath: bundled.appendingPathComponent("manifest.json").path) {
+            return bundled
+        }
+        let local = URL(fileURLWithPath: fileManager.currentDirectoryPath)
+            .appendingPathComponent("AppBundle/Firmware", isDirectory: true)
+        if fileManager.fileExists(atPath: local.appendingPathComponent("manifest.json").path) {
+            return local
+        }
+        return bundle.resourceURL?.appendingPathComponent("Firmware", isDirectory: true)
     }
 
     var isWorking: Bool { phase == .working }
@@ -63,9 +77,10 @@ final class FirmwareInstaller: ObservableObject {
         }
     }
 
-    /// Runs on the install queue.
-    nonisolated private static func write(_ image: FirmwareManifest.Image, from folder: URL, to port: SerialPortChoice,
-                                          progress: @escaping (ESPLoader.Step) -> Void) throws -> ESPChip {
+    /// Runs on the install queue or from the CLI.
+    nonisolated static func write(_ image: FirmwareManifest.Image, from folder: URL, to port: SerialPortChoice,
+                                  onHardwareInfo: ((ESPHardwareInfo) -> Void)? = nil,
+                                  progress: @escaping (ESPLoader.Step) -> Void) throws -> ESPChip {
         let regions = try FirmwareManifest.regions(for: image, in: folder)
         // The same adapter must still be at this path, as when connecting.
         guard USBSerialPortDiscovery.available().contains(where: {
@@ -79,6 +94,7 @@ final class FirmwareInstaller: ObservableObject {
         let chip = try loader.connect()
         // Whatever happens next, start the code in flash again: old or new firmware.
         defer { try? loader.hardReset() }
+        if let onHardwareInfo, let info = try? loader.readHardwareInfo() { onHardwareInfo(info) }
         try loader.flash(regions, expected: image.chip, progress: progress)
         progress(.restarting)
         return chip

@@ -501,4 +501,62 @@ final class LightingCoreTests: XCTestCase {
         XCTAssertEqual(match?.displayID, 8)
         XCTAssertEqual(match?.portPath, "/dev/cu.h2")
     }
+
+    func testHardwareConfigRoundTripsAndRejectsInvalidBytes() {
+        let config = ControllerHardwareConfig(dataPin: 4, ledType: .ws2812b, colorOrder: .rgb, maxBrightness: 80)
+        let bytes = config.encoded()
+        XCTAssertEqual(bytes?.count, ControllerHardwareConfig.byteCount)
+        XCTAssertEqual(bytes.flatMap(ControllerHardwareConfig.decode), config)
+
+        // Reserved bytes non-zero, unsupported schema, brightness 0, invalid enum must fail.
+        XCTAssertNil(ControllerHardwareConfig.decode([2, 4, 0, 0, 50, 0, 0, 0]))
+        XCTAssertNil(ControllerHardwareConfig.decode([1, 4, 0, 0, 0, 0, 0, 0]))
+        XCTAssertNil(ControllerHardwareConfig.decode([1, 4, 0, 9, 50, 0, 0, 0]))
+        XCTAssertNil(ControllerHardwareConfig.decode([1, 4, 0, 0, 50, 1, 0, 0]))
+        XCTAssertNil(ControllerHardwareConfig(dataPin: 99).encoded())
+    }
+
+    func testCapabilitiesAndConfigEnvelopeRoundTrip() {
+        let caps = ControllerCapabilities(
+            chipFamily: .esp8266,
+            defaultDataPin: 5,
+            activeDataPin: 4,
+            supportedSectionMask: 0x03,
+            availablePins: [2, 4, 5, 12, 13, 14]
+        )
+        let encoded = caps.encoded()
+        let decoded = ControllerCapabilities.decode(encoded)
+        XCTAssertEqual(decoded, caps)
+        XCTAssertTrue(caps.supports(.layout))
+        XCTAssertTrue(caps.supports(.hardware))
+        XCTAssertEqual(caps.chipFamily.pinLabel(4), "GPIO4 (D2)")
+        XCTAssertEqual(ControllerChipFamily.esp32.pinLabel(18), "GPIO18")
+
+        let hw = ControllerHardwareConfig(dataPin: 4, colorOrder: .bgr, maxBrightness: 120)
+        let setPayload = ControllerConfigCodec.setPayload(section: .hardware, revision: 7, data: hw.encoded()!)
+        let frameData = ControllerFrame(.setConfig, payload: setPayload).encoded()!
+        var parser = ControllerFrameParser()
+        let frames = parser.append(frameData)
+        XCTAssertEqual(frames.count, 1)
+        XCTAssertEqual(frames[0].message, .setConfig)
+        let parsed = ControllerConfigCodec.parseConfigPayload(frames[0].payload)
+        XCTAssertEqual(parsed?.0, .hardware)
+        XCTAssertEqual(parsed?.1, 7)
+        XCTAssertEqual(parsed.flatMap { ControllerHardwareConfig.decode($0.2) }, hw)
+
+        let savedFrame = ControllerFrame(.configSaved, payload: [ConfigSectionID.hardware.rawValue, 8, 0, 0, 0]).encoded()!
+        let savedParsed = parser.append(savedFrame).first.flatMap { ControllerConfigCodec.parseSavedPayload($0.payload) }
+        XCTAssertEqual(savedParsed?.0, .hardware)
+        XCTAssertEqual(savedParsed?.1, 8)
+    }
+
+    func testOlderFeaturesFrameWithoutConfigProtocolStaysCompatible() {
+        // Firmware 3.4.0 reported only Adalight (flags = 1), without configProtocol (bit 1).
+        let legacyFeatures = ControllerFeatures(rawValue: 1)
+        XCTAssertTrue(legacyFeatures.contains(.adalight))
+        XCTAssertFalse(legacyFeatures.contains(.configProtocol))
+        let newFeatures = ControllerFeatures(rawValue: 3)
+        XCTAssertTrue(newFeatures.contains(.adalight))
+        XCTAssertTrue(newFeatures.contains(.configProtocol))
+    }
 }
