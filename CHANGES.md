@@ -2,28 +2,29 @@
 
 What changed in each Backglow version, newest first. The release notes for each version on GitHub are in [`docs/releases`](docs/releases).
 
-## Unreleased
+## 3.5.0 – 2026-12-13
+
+Released with everything from 3.4.0, which was never published. App and firmware now share the version number.
 
 ### New
 
-- The website uses one continuous 3D view from the first frame through the camera move, keeping the reflection on the aluminum foot as the movie plays. The wall stays visible until it leaves the camera view, and the stand shields its back from direct LED light. From behind, a small inset shows the movie next to the synchronized LED strip. You can pause the movie or switch the lights off separately.
-- The website opens in your browser's language, German or English, when you arrive from outside. The language link is in the footer, and the header stays on screen on phones.
-- Switch the lighting on and off during a short clip from Blender Studio’s *Singularity* on the website. The preview simulates 108 WS2812B LEDs using Backglow’s color processing. A still image is available for reduced motion.
+- Arduino Uno and Nano (ATmega328P) work as controllers next to the ESP32 and ESP8266. They run the Backglow firmware with Adalight, the LED profile and the hardware settings, stored in EEPROM, at 250000 baud; the data pin can be D2 to D13.
+- Firmware installation in the app: **Gerät → Firmware** writes the firmware that ships with Backglow over USB to an ESP32, ESP8266, Arduino Uno or Nano. The chip is checked before anything is written, ESP32 and Arduino images are read back afterwards, and saved controller settings are kept. No Python, PlatformIO, esptool or Arduino IDE needed. On the Arduino the board's own bootloader (Optiboot or the older ATmegaBOOT of many Nanos) stays untouched.
+- Hardware settings on the controller (firmware 3.5.0): change the LED data pin (from the chip's safe pins), the color order (`GRB`, `RGB`, `BRG`, `RBG`, `GBR`, `BGR`) and the brightness cap under **Gerät → Hardware-Konfiguration** without reflashing. One firmware image per board covers every pin. Saved layout profiles and older apps stay compatible.
 - Adalight: Backglow can send colors in the Adalight format, which WLED, HyperHDR's HyperSerial and many Arduino sketches understand. Choose it under **Gerät → Protokoll**. The default, **Automatisch**, uses Adalight with Backglow's firmware from this version and the older `led`/`les` stream otherwise. Adalight needs less than half the bytes per LED, so the output rate can roughly double at the same baud rate.
-- The firmware accepts Adalight frames next to `led`/`les` and reports this to the app.
-- Firmware installation in the app: **Gerät → Firmware** writes the firmware that ships with Backglow to an ESP32 or ESP8266 over USB. The chip is checked before anything is written, ESP32 images are verified afterwards, and saved controller settings are kept. No Python, PlatformIO or esptool needed.
-- Versioned controller configuration protocol and runtime LED hardware settings (firmware 3.5.0): change the LED data GPIO pin (from the chip's safe pin list), color order (`GRB`, `RGB`, `BRG`, `RBG`, `GBR`, `BGR`) and brightness cap directly on the controller under **Gerät → Hardware-Konfiguration** without reflashing, reducing bundled images to one per board (`esp32dev` and `nodemcuv2`). Existing layout profiles and apps up to 3.4 stay compatible.
-- Arduino Uno and Nano (ATmega328P) run the Backglow firmware with Adalight, the layout profile and the hardware section, stored in EEPROM. They use 250000 baud, now offered under **Gerät → Baudrate**; the data pin can be D2 to D13.
-- Firmware installation for Arduino Uno and Nano: **Gerät → Firmware** writes the firmware through the board's own bootloader (Optiboot or the older ATmegaBOOT of many Nanos), checks the chip first and reads every page back afterwards. Bootloader and saved settings stay untouched.
-- The app finds the baud rate of Backglow's firmware by itself: if the controller does not answer at the set rate, it tries 230400 and 250000 and keeps the one that answers.
+- The app finds the baud rate of Backglow's firmware by itself: if the controller does not answer at the set rate, it tries 230400 and 250000 and keeps the one that answers. 250000 is now offered under **Gerät → Baudrate**.
+- The firmware reports its version, shown next to the version in the app.
+- Built-in command line tool: `Backglow ports|images|probe|flash|storage-init|config|verify|connect` uses the app's own USB discovery, firmware installer and protocol. `Backglow connect` connects the way the app does, including the baud rate search.
+- Website: one continuous 3D view from the first frame through the camera move, with the movie on the display and the synchronized LED strip behind it. You can pause the movie or switch the lights off separately. A short clip from Blender Studio's *Singularity* plays on the display; the preview simulates 108 WS2812B LEDs using Backglow's color processing. A still image is available for reduced motion.
+- The website opens in your browser's language, German or English, when you arrive from outside. The language link is in the footer, and the header stays on screen on phones.
+
+### Fixed
+
 - The app leaves the controller time to write the LEDs between frames, so long strips stay in step on boards that cannot receive meanwhile.
 - The firmware drops a frame cut short by lost bytes after a 40 ms pause instead of waiting inside it.
-- Built-in Backglow CLI (`Backglow ports|images|probe|flash|storage-init|config|verify`) using the app's own USB discovery, firmware installer and protocol stack.
-- Fixed the CLI failing to open a port at rates above 230400 baud, such as 250000.
-- Fixed the app failing to open a port at 250000 baud, the rate of Arduino Uno and Nano.
-- `Backglow connect` connects the way the app does, including the baud rate search, and reports the rate that answered.
-- Fixed USB serial discovery reading descriptors from a parent USB hub when a device lacked `kUSBProductString` or `kUSBVendorString`.
-- The firmware reports its version, shown next to the version in the app.
+- The app and the command line tool could not open a port at rates above 230400 baud, such as 250000.
+- USB serial discovery no longer reads descriptors from a parent USB hub when a device lacks a product or vendor name.
+- On iPhones in Low Power Mode, the website showed a black display until the movie played. It now shows the lit display, and the first tap starts the movie.
 
 ## 3.3.0 – 2026-11-21
 

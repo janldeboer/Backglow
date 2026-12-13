@@ -124,7 +124,7 @@ initialize storage 8, features 9, get config 10, config 11, set config 12,
 no config 13, config saved 14, get capabilities 15, capabilities 16. The firmware
 sends a features frame right after every hello. Its payload holds one byte of flags
 (bit 0: Adalight color frames, bit 1: versioned configuration protocol) and the
-firmware version as major, minor and patch bytes. Apps up to 3.4 ignore unknown
+firmware version as major, minor and patch bytes. Apps up to 3.3 ignore unknown
 message types and feature bits. Initialization is only available after a valid
 hello from the selected controller.
 
