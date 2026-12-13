@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set Up Ambient Lighting on a Mac – Backglow Guide</title>
-  <meta name="description" content="Step by step to ambient lighting on your Mac: wire a WS2812B strip, flash the firmware to an ESP32 or ESP8266, install Backglow and set up LED layout and colors.">
+  <meta name="description" content="Step by step to ambient lighting on your Mac: wire a WS2812B strip, install Backglow, put the firmware on an ESP32, ESP8266 or Arduino and set up LED layout and colors.">
   <link rel="canonical" href="https://backglow.jandeboer.de/en/docs/">
   <link rel="alternate" hreflang="de" href="https://backglow.jandeboer.de/docs/"><link rel="alternate" hreflang="en" href="https://backglow.jandeboer.de/en/docs/"><link rel="alternate" hreflang="x-default" href="https://backglow.jandeboer.de/en/docs/">
   <meta property="og:type" content="article">
@@ -24,11 +24,11 @@
  "@type": "HowTo",
  "@id": "https://backglow.jandeboer.de/en/docs/#howto",
  "name": "Set up ambient lighting for a Mac with Backglow",
- "description": "Step by step to ambient lighting on your Mac: wire a WS2812B strip, flash the firmware to an ESP32 or ESP8266, install Backglow and set up LED layout and colors.",
+ "description": "Step by step to ambient lighting on your Mac: wire a WS2812B strip, install Backglow, put the firmware on an ESP32, ESP8266 or Arduino and set up LED layout and colors.",
  "url": "https://backglow.jandeboer.de/en/docs/",
  "inLanguage": "en",
  "image": "https://backglow.jandeboer.de/assets/screens/en/layout.jpg",
- "dateModified": "2026-10-13",
+ "dateModified": "2026-12-13",
  "author": {
   "@type": "Person",
   "name": "Jan de Boer",
@@ -42,11 +42,11 @@
  "supply": [
   {
    "@type": "HowToSupply",
-   "name": "WS2812B LED strip (GRB, up to 255 LEDs)"
+   "name": "WS2812B LED strip (up to 255 LEDs)"
   },
   {
    "@type": "HowToSupply",
-   "name": "ESP32 Dev Module or NodeMCU ESP8266"
+   "name": "ESP32 Dev Module, NodeMCU ESP8266, Arduino Uno or Nano"
   },
   {
    "@type": "HowToSupply",
@@ -73,10 +73,6 @@
   {
    "@type": "HowToTool",
    "name": "Soldering iron"
-  },
-  {
-   "@type": "HowToTool",
-   "name": "PlatformIO Core"
   }
  ],
  "step": [
@@ -84,29 +80,29 @@
    "@type": "HowToStep",
    "position": 1,
    "name": "Check the requirements",
-   "text": "Have a Mac with macOS 14 or later, a WS2812B strip, an ESP32 or ESP8266, a 5 V power supply and PlatformIO Core ready.",
+   "text": "Have a Mac with macOS 14 or later, a WS2812B strip, an ESP32, ESP8266 or Arduino Uno or Nano and a 5 V power supply ready.",
    "url": "https://backglow.jandeboer.de/en/docs/#requirements"
   },
   {
    "@type": "HowToStep",
    "position": 2,
    "name": "Wire the hardware",
-   "text": "Stick the strip around the back of the monitor, connect DIN to GPIO 18 (ESP32) or D1 (ESP8266), power the strip from the supply and share ground.",
+   "text": "Stick the strip around the back of the monitor, connect DIN to GPIO 18 (ESP32), D1 (ESP8266) or D6 (Arduino), power the strip from the supply and share ground.",
    "url": "https://backglow.jandeboer.de/en/docs/#hardware"
   },
   {
    "@type": "HowToStep",
    "position": 3,
-   "name": "Flash the firmware",
-   "text": "Flash Firmware/BackglowController with PlatformIO to the ESP32 (esp32dev) or ESP8266 (nodemcuv2).",
-   "url": "https://backglow.jandeboer.de/en/docs/#firmware"
+   "name": "Install the app",
+   "text": "Download the Backglow DMG, drag it to Applications and allow screen recording.",
+   "url": "https://backglow.jandeboer.de/en/docs/#app"
   },
   {
    "@type": "HowToStep",
    "position": 4,
-   "name": "Install the app",
-   "text": "Download the Backglow DMG, drag it to Applications and allow screen recording.",
-   "url": "https://backglow.jandeboer.de/en/docs/#app"
+   "name": "Install the firmware",
+   "text": "In Backglow, choose the port under Device and the board under Firmware, then install the bundled firmware over USB.",
+   "url": "https://backglow.jandeboer.de/en/docs/#firmware"
   },
   {
    "@type": "HowToStep",
@@ -126,7 +122,7 @@
    "@type": "HowToStep",
    "position": 7,
    "name": "Connect the controller",
-   "text": "Choose the ESP's USB port, set the LED count, keep 230,400 baud and connect.",
+   "text": "Choose the controller's USB port, set the LED count and connect. Backglow finds the baud rate itself.",
    "url": "https://backglow.jandeboer.de/en/docs/#device"
   },
   {
@@ -140,8 +136,15 @@
    "@type": "HowToStep",
    "position": 9,
    "name": "Save a profile",
-   "text": "Store the LED layout and colors on the ESP so they load the next time you connect.",
+   "text": "Store the LED layout and colors on the controller so they load the next time you connect.",
    "url": "https://backglow.jandeboer.de/en/docs/#profile"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 10,
+   "name": "Adjust the hardware",
+   "text": "If needed, change the data pin, color order and maximum brightness on the controller under Hardware configuration.",
+   "url": "https://backglow.jandeboer.de/en/docs/#hardware-configuration"
   }
  ]
 }
@@ -160,66 +163,55 @@
     <ol>
       <li><a href="#requirements">Requirements</a></li>
       <li><a href="#hardware">Wiring the hardware</a></li>
-      <li><a href="#firmware">Flashing the firmware</a></li>
       <li><a href="#app">Installing the app</a></li>
+      <li><a href="#firmware">Installing the firmware</a></li>
       <li><a href="#source">Image source</a></li>
       <li><a href="#layout">LED layout</a></li>
       <li><a href="#device">Connecting the controller</a></li>
       <li><a href="#colors">Tuning colors</a></li>
       <li><a href="#profile">Saving a profile</a></li>
+      <li><a href="#hardware-configuration">Hardware configuration</a></li>
       <li><a href="#troubleshooting">Troubleshooting</a></li>
     </ol>
   </aside>
 
   <main id="main" class="prose">
     <h1>Setting up Backglow</h1>
-    <p class="meta">From a bare monitor back to finished light. As of version 3.2, October 2026.</p>
+    <p class="meta">From a bare monitor back to finished light. As of version 3.5, December 2026.</p>
 
     <h2 id="requirements">Requirements</h2>
     <ul>
       <li>A Mac with <strong>macOS 14 Sonoma</strong> or later. The download runs on Apple silicon Macs; on an Intel Mac, build the app yourself with <strong>Xcode 26</strong>.</li>
-      <li>A <strong>WS2812B</strong> strip (GRB color order), long enough for the edges of your monitor. Up to 255 LEDs.</li>
-      <li>An <strong>ESP32 Dev Module</strong> or a <strong>NodeMCU ESP8266</strong> with a USB data cable.</li>
+      <li>A <strong>WS2812B</strong> strip, long enough for the edges of your monitor. Up to 255 LEDs.</li>
+      <li>A controller with a USB data cable: an <strong>ESP32 Dev Module</strong>, a <strong>NodeMCU ESP8266</strong>, or an <strong>Arduino Uno</strong> or <strong>Nano</strong>.</li>
       <li>A <strong>5 V power supply</strong> for the strip.</li>
-      <li><a href="https://platformio.org/install/cli">PlatformIO Core</a> for the firmware.</li>
     </ul>
+    <p>Backglow brings the firmware for the controller. You don't need any other software.</p>
 
     <h2 id="hardware">Wiring the hardware</h2>
     <p>Stick the strip around the back of your monitor as a ring. Where the stand sits, you can leave a gap; you'll skip it in the app later.</p>
     <table>
-      <thead><tr><th>Board</th><th>Data pin</th><th>Label on the board</th></tr></thead>
+      <thead><tr><th>Board</th><th>Default data pin</th><th>Label on the board</th></tr></thead>
       <tbody>
         <tr><td>ESP32 Dev Module</td><td>GPIO 18</td><td>usually “D18” or “18”</td></tr>
         <tr><td>NodeMCU ESP8266</td><td>GPIO 5</td><td>“D1”</td></tr>
+        <tr><td>Arduino Uno or Nano</td><td>D6</td><td>“6” or “D6”</td></tr>
       </tbody>
     </table>
     <ul>
       <li>Connect the strip's data line (DIN) to the data pin, ideally through a resistor of about 330 Ω.</li>
-      <li>Connect the strip's 5 V and GND directly to the power supply. The ESP keeps getting power from the Mac over USB.</li>
-      <li><strong>Connect the GND of power supply, strip and ESP.</strong> Without a shared ground, the LEDs flicker or stay dark.</li>
+      <li>Connect the strip's 5 V and GND directly to the power supply. The controller keeps getting power from the Mac over USB.</li>
+      <li><strong>Connect the GND of power supply, strip and controller.</strong> Without a shared ground, the LEDs flicker or stay dark.</li>
       <li>A capacitor of about 1000 µF across 5 V and GND at the start of the strip absorbs inrush spikes.</li>
     </ul>
-    <div class="callout"><p>Check the pinout and voltage of your board before powering up for the first time. The firmware doesn't detect the board; it assumes the pins in the table.</p></div>
-
-    <h2 id="firmware">Flashing the firmware</h2>
-    <p>The firmware is in the repository under <code>Firmware/BackglowController</code>. It receives colors at 230,400 baud and caps the strip's brightness at 50 of 255, which is easier on both the power supply and your eyes.</p>
-<pre><code>git clone https://github.com/Janldeboer/Backglow.git
-cd Backglow/Firmware/BackglowController
-
-# ESP32
-pio run -e esp32dev -t upload
-
-# or ESP8266 (NodeMCU)
-pio run -e nodemcuv2 -t upload</code></pre>
-    <p>If several serial devices are connected, pick the port with <code>--upload-port /dev/cu.…</code>. A brand-new ESP8266 may still need its profile storage set up; see <a href="#profile">Saving a profile</a>.</p>
-    <p>The folder <code>Firmware/SerialLEDcontroller</code> also holds the original Arduino sketch (70 LEDs on pin 2). It still works but can't store a profile.</p>
+    <div class="callout"><p>Check the pinout and voltage of your board before powering up for the first time. The firmware doesn't detect the board and starts with the pin in the table. You can pick another pin after installing, under <a href="#hardware-configuration">Hardware configuration</a>.</p></div>
 
     <h2 id="app">Installing the app</h2>
     <ol>
-      <li>Download <a href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">Backglow-3.3.0.dmg</a>, open it and drag Backglow into Applications.</li>
+      <li>Download <a href="https://github.com/Janldeboer/Backglow/releases/download/v3.5.0/Backglow-3.5.0.dmg">Backglow-3.5.0.dmg</a>, open it and drag Backglow into Applications.</li>
       <li>Open Backglow. The app is notarized by Apple and starts without a warning.</li>
     </ol>
-    <p>See the <a href="https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0">release notes</a> for what's new.</p>
+    <p>See the <a href="https://github.com/Janldeboer/Backglow/releases/tag/v3.5.0">release notes</a> for what's new.</p>
     <h3>Building it yourself</h3>
 <pre><code>cd Backglow
 ./scripts/build-app.sh
@@ -227,6 +219,30 @@ open dist/Backglow.app</code></pre>
     <p>The script builds the app and signs it with your Apple Development identity if you have one, otherwise ad hoc. You can then drag <code>Backglow.app</code> into your Applications folder.</p>
     <p>Start capturing with the play button at the top right. The first time, macOS asks for <strong>Screen Recording</strong> permission. Allow it under <em>System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording</em> and restart Backglow.</p>
     <p>Backglow follows your system language. To pick a language just for Backglow, add it under <em>System Settings → General → Language &amp; Region → Applications</em>.</p>
+
+    <h2 id="firmware">Installing the firmware</h2>
+    <p>Backglow brings the firmware for all three boards and installs it over the USB cable. You don't need Python, PlatformIO or the Arduino IDE.</p>
+    <ol>
+      <li>Connect the controller over USB and choose its <strong>Port</strong> under <strong>Device</strong>.</li>
+      <li>Under <strong>Firmware</strong>, choose your board in <strong>Board and data pin</strong>.</li>
+      <li>Click <strong>Install Firmware…</strong> and confirm with <strong>Install</strong>.</li>
+    </ol>
+    <p>Before writing, Backglow checks that the right chip is on the port. If it finds a different one, it stops without writing anything. On the ESP32 and the Arduino, the app reads back what it wrote. A saved profile is kept. Neither the download mode of an ESP nor the bootloader of an Arduino is overwritten, so you can always repeat an interrupted installation. On the Uno it takes a few seconds; on many Nanos with the older bootloader, about half a minute.</p>
+    <p>The firmware receives colors at 230,400 baud on ESP boards and 250,000 baud on the Arduino. By default it caps the strip's brightness at 50 of 255, which is easier on both the power supply and your eyes.</p>
+    <p>You can also build the firmware yourself. It is in the repository under <code>Firmware/BackglowController</code> and can be flashed with <a href="https://platformio.org/install/cli">PlatformIO Core</a>:</p>
+<pre><code>git clone https://github.com/Janldeboer/Backglow.git
+cd Backglow/Firmware/BackglowController
+
+# ESP32
+pio run -e esp32dev -t upload
+
+# or ESP8266 (NodeMCU)
+pio run -e nodemcuv2 -t upload
+
+# or Arduino Uno
+pio run -e uno -t upload</code></pre>
+    <p>If several serial devices are connected, pick the port with <code>--upload-port /dev/cu.…</code>. Flash a Nano with the older bootloader with <code>-e nanoatmega328</code>. A brand-new ESP8266 may still need its profile storage set up; see <a href="#profile">Saving a profile</a>.</p>
+    <p>The folder <code>Firmware/SerialLEDcontroller</code> also holds the original Arduino sketch (70 LEDs on pin 2). It still works but can't store a profile.</p>
 
     <h2 id="source">Image source</h2>
     <p>Under <strong>Image Source</strong>, choose the display the strip is mounted behind.</p>
@@ -256,11 +272,11 @@ open dist/Backglow.app</code></pre>
       <img src="/assets/screens/en/device.jpg" width="1600" height="1006" loading="lazy" alt="Device page with port selection, Connect button, physical LEDs, baud rate and the profile section.">
     </figure>
     <ol>
-      <li>Under <strong>Device</strong>, choose the ESP's <strong>Port</strong>. Backglow lists only USB serial ports; Bluetooth and system ports are hidden.</li>
+      <li>Under <strong>Device</strong>, choose the controller's <strong>Port</strong>. Backglow lists only USB serial ports; Bluetooth and system ports are hidden.</li>
       <li>Set <strong>Physical LEDs</strong> to the total number of LEDs on the strip.</li>
-      <li>Leave <strong>Baud rate</strong> at 230400 to match the firmware.</li>
       <li>Click <strong>Connect</strong> and start capturing.</li>
     </ol>
+    <p>You don't need to change the baud rate or protocol. Backglow finds the baud rate of its firmware when connecting, 230,400 on ESP boards and 250,000 on the Arduino, and sends the colors in the matching format. For WLED or other Adalight firmware, set <strong>Protocol</strong> to “Adalight” and match the baud rate and physical LEDs to that firmware.</p>
     <p>Backglow never opens a port on its own. When you stop, the app turns the LEDs off.</p>
 
     <h2 id="colors">Tuning colors</h2>
@@ -275,17 +291,28 @@ open dist/Backglow.app</code></pre>
     </ul>
 
     <h2 id="profile">Saving a profile on the controller</h2>
-    <p>With the firmware from this repository, the controller can keep a profile. <strong>Save Current Setup</strong> writes the LED layout and colors to the ESP and reads them back to verify. Next time you connect, Backglow loads the profile automatically.</p>
+    <p>With the Backglow firmware, the controller can keep a profile. <strong>Save Current Setup</strong> writes the LED layout and colors to the controller and reads them back to verify. Next time you connect, Backglow loads the profile automatically.</p>
     <p>If an ESP8266 can't open its file system area, for example because the board is new, <strong>Set Up Controller Storage</strong> appears. It formats that area only after you confirm. Any files stored there are lost.</p>
     <p>Display choice, frame rate and port stay on the Mac, and for now so do color temperature, LED calibration, backlight and power limit. Settings live in <code>~/Library/Application Support/Backglow/settings.json</code>.</p>
+
+    <h2 id="hardware-configuration">Hardware configuration</h2>
+    <p>With firmware 3.5 or later, you set these directly on the controller under <strong>Device → Hardware configuration</strong>:</p>
+    <ul>
+      <li><strong>LED data pin</strong>: the pin the data line is connected to. Only pins that are safe to use on that chip are offered; on the Arduino, D2 to D13.</li>
+      <li><strong>Color order</strong>: GRB suits most WS2812B strips. If red and green are swapped, try RGB.</li>
+      <li><strong>Max brightness</strong>: the limit the controller never exceeds.</li>
+    </ul>
+    <p><strong>Save hardware</strong> writes the values to the controller, which then restarts briefly. You don't need to reinstall the firmware.</p>
 
     <h2 id="troubleshooting">Troubleshooting</h2>
     <h3>The preview stays empty</h3>
     <p>If Screen Recording permission is missing, check it in System Settings and restart Backglow. After a self-built build with an ad hoc signature, macOS may forget the permission. Remove Backglow from the list and add it again.</p>
-    <h3>The ESP doesn't show up as a port</h3>
+    <h3>The controller doesn't show up as a port</h3>
     <p>Many USB cables only charge and don't carry data. Try another cable and click <strong>Refresh Ports</strong>.</p>
+    <h3>The firmware installation stops</h3>
+    <p>If an ESP doesn't respond, hold its <strong>BOOT</strong> button while the installation starts. On an Arduino, check that the right port is selected; Backglow tries both common bootloaders by itself. You can simply repeat an interrupted installation.</p>
     <h3>The LEDs flicker or show wrong colors</h3>
-    <p>Usually the shared ground is missing or the data line is too long. Also check that your strip really is a WS2812B with GRB order. If red and green are swapped, the firmware doesn't match the strip.</p>
+    <p>Usually the shared ground is missing or the data line is too long. Also check that your strip really is a WS2812B. If red and green are swapped, change the color order under <a href="#hardware-configuration">Hardware configuration</a>.</p>
     <p>When the Mac is very busy, Backglow lowers its frame rate on its own and briefly holds the colors after a hang instead of flickering. On the <strong>Diagnostics</strong> page, <strong>Output rate</strong> shows whether this is happening. If it often says “Throttled”, a lower target frame rate or internal resolution helps.</p>
     <h3>The light is shifted by a few LEDs</h3>
     <p>Adjust <strong>Start offset</strong> and, if needed, <strong>Reverse order</strong> until the colors at the corners match.</p>

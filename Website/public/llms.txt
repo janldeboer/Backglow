@@ -1,12 +1,12 @@
 # Backglow
 
-> Backglow is a free, open-source (GPL-3.0) macOS app that provides ambient lighting for Mac displays: it reads the edges of the screen in real time and sends their colors over USB to an ESP32 or ESP8266, which drives a WS2812B LED strip behind the monitor. It works like Ambilight on Philips TVs but is an independent DIY project, not affiliated with Philips.
+> Backglow is a free, open-source (GPL-3.0) macOS app that provides ambient lighting for Mac displays: it reads the edges of the screen in real time and sends their colors over USB to an ESP32, ESP8266 or Arduino Uno or Nano, which drives a WS2812B LED strip behind the monitor. It works like Ambilight on Philips TVs but is an independent DIY project, not affiliated with Philips.
 
 Key facts:
 
-- Platform: macOS 14 Sonoma or later, with Liquid Glass surfaces on macOS 26 and standard materials on 14 and 15. The signed and notarized download (current version 3.3.0) is for Apple silicon Macs; Intel Macs can build it with Xcode 26.
-- Hardware: WS2812B strip (GRB color order, up to 255 LEDs), ESP32 Dev Module (data on GPIO 18) or NodeMCU ESP8266 (data on D1), 5 V power supply. Firmware for both boards is in the repository and is flashed with PlatformIO.
-- Connection: USB serial at 230,400 baud. No Wi-Fi, no WLED support, no server or web interface.
+- Platform: macOS 14 Sonoma or later, with Liquid Glass surfaces on macOS 26 and standard materials on 14 and 15. The signed and notarized download (current version 3.5.0) is for Apple silicon Macs; Intel Macs can build it with Xcode 26.
+- Hardware: WS2812B strip (up to 255 LEDs), ESP32 Dev Module (data on GPIO 18 by default), NodeMCU ESP8266 (D1) or Arduino Uno or Nano (D6), 5 V power supply. The app ships the firmware for these boards and installs it over USB; no PlatformIO or Arduino IDE needed. Data pin, color order (GRB, RGB, BRG, RBG, GBR, BGR) and brightness cap are set in the app and stored on the controller.
+- Connection: USB serial at 230,400 baud (ESP boards) or 250,000 baud (Arduino), detected automatically. Backglow can also send the Adalight format that WLED and many Arduino sketches understand over USB. No Wi-Fi, no server or web interface.
 - Processing: ScreenCaptureKit capture, Metal shader averaging in linear light, letterbox detection, spring smoothing, anti-flicker filter, color calibration, minimum backlight and power limit. Up to 60 frames per second. The techniques follow HyperHDR, reimplemented in Swift.
 - The LED layout and colors can be stored on the controller and load automatically on the next connection.
 - Privacy: runs entirely on the Mac, makes no network connections, no telemetry.
@@ -16,7 +16,7 @@ Key facts:
 ## Pages
 
 - [Home (English)](https://backglow.jandeboer.de/en/): a Three.js camera tour around a Blender model with 108 WS2812B LEDs at 60 LEDs/m synchronized to a clip from Singularity, app screenshots, requirements and FAQ
-- [Setup guide (English)](https://backglow.jandeboer.de/en/docs/): wiring, firmware, app installation, LED layout, colors, troubleshooting
+- [Setup guide (English)](https://backglow.jandeboer.de/en/docs/): wiring, app installation, firmware installation, LED layout, colors, hardware configuration, troubleshooting
 - [Privacy policy (English)](https://backglow.jandeboer.de/en/privacy/)
 - [Startseite (Deutsch)](https://backglow.jandeboer.de/)
 - [Anleitung (Deutsch)](https://backglow.jandeboer.de/docs/)
@@ -24,5 +24,5 @@ Key facts:
 ## Source and downloads
 
 - [GitHub repository](https://github.com/Janldeboer/Backglow): source code, firmware, issues
-- [Download Backglow 3.3.0 (DMG)](https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg)
-- [Release notes 3.3.0](https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0)
+- [Download Backglow 3.5.0 (DMG)](https://github.com/Janldeboer/Backglow/releases/download/v3.5.0/Backglow-3.5.0.dmg)
+- [Release notes 3.5.0](https://github.com/Janldeboer/Backglow/releases/tag/v3.5.0)

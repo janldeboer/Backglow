@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Backglow – Ambient Lighting for Mac with an LED Strip and ESP32</title>
-  <meta name="description" content="Backglow extends your Mac's screen onto the wall behind it as light: a free, open-source macOS app that drives a WS2812B LED strip through an ESP32 or ESP8266 in real time.">
+  <meta name="description" content="Backglow extends your Mac's screen onto the wall behind it as light: a free, open-source macOS app that drives a WS2812B LED strip through an ESP32, ESP8266 or Arduino in real time.">
   <link rel="canonical" href="https://backglow.jandeboer.de/en/">
   <link rel="alternate" hreflang="de" href="https://backglow.jandeboer.de/"><link rel="alternate" hreflang="en" href="https://backglow.jandeboer.de/en/"><link rel="alternate" hreflang="x-default" href="https://backglow.jandeboer.de/en/">
   <meta property="og:type" content="website">
@@ -49,12 +49,12 @@
    "@id": "https://backglow.jandeboer.de/#app",
    "name": "Backglow",
    "url": "https://backglow.jandeboer.de/en/",
-   "description": "Free, open-source macOS app that sends the edges of your screen in real time to a WS2812B LED strip behind the monitor, driven by an ESP32 or ESP8266 over USB.",
+   "description": "Free, open-source macOS app that sends the edges of your screen in real time to a WS2812B LED strip behind the monitor, driven by an ESP32, ESP8266 or Arduino Uno or Nano over USB.",
    "applicationCategory": "MultimediaApplication",
    "operatingSystem": "macOS 14 or later",
-   "softwareVersion": "3.3.0",
-   "downloadUrl": "https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg",
-   "releaseNotes": "https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0",
+   "softwareVersion": "3.5.0",
+   "downloadUrl": "https://github.com/Janldeboer/Backglow/releases/download/v3.5.0/Backglow-3.5.0.dmg",
+   "releaseNotes": "https://github.com/Janldeboer/Backglow/releases/tag/v3.5.0",
    "softwareHelp": "https://backglow.jandeboer.de/en/docs/",
    "screenshot": "https://backglow.jandeboer.de/assets/screens/en/dashboard.jpg",
    "image": "https://backglow.jandeboer.de/assets/backglow.webp",
@@ -75,7 +75,9 @@
     "Spring smoothing and anti-flicker filter",
     "Color calibration with eight reference colors, color temperature and gamma",
     "Backlight and power limit",
-    "LED profile stored on the ESP32/ESP8266",
+    "Firmware installation from the app for ESP32, ESP8266, Arduino Uno and Nano",
+    "LED profile, data pin and color order stored on the controller",
+    "Output in the Adalight format",
     "Up to 60 frames per second, up to 255 LEDs"
    ],
    "author": {
@@ -118,7 +120,7 @@
      "name": "Which LED strips and controllers are supported?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Addressable WS2812B strips with GRB color order and up to 255 LEDs, driven by an ESP32 Dev Module or a NodeMCU ESP8266. The firmware for both is in the repository."
+      "text": "Addressable WS2812B strips with up to 255 LEDs, driven by an ESP32, an ESP8266 such as the NodeMCU, or an Arduino Uno or Nano. Backglow installs the matching firmware itself over USB. You then set the data pin, color order and brightness cap in the app."
      }
     },
     {
@@ -142,7 +144,7 @@
      "name": "Does it work over Wi-Fi or with WLED?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Not at the moment. Backglow sends the colors to the ESP over a USB cable, which keeps latency low and needs no network."
+      "text": "Not over Wi-Fi: Backglow sends the colors to the controller over a USB cable, which keeps latency low and needs no network. It can also send them in the common Adalight format that WLED and many Arduino sketches understand. I have not tried this with a WLED controller on a USB cable yet."
      }
     },
     {
@@ -193,9 +195,9 @@
       <h1>Reactive Lighting <span>for macOS.</span> <span>Open-Source.</span></h1>
       <p class="lead">Backglow sends the colors at the edges of your Mac’s screen to an LED strip behind your monitor in real time.</p>
       <div class="actions">
-        <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">
+        <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.5.0/Backglow-3.5.0.dmg">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-          Download Backglow 3.3
+          Download Backglow 3.5
         </a>
         <a href="/en/docs/">Set up <span aria-hidden="true">→</span></a>
       </div>
@@ -221,7 +223,7 @@
         <ol class="steps">
         <li><h3>Capture the screen</h3><p>Choose a display. Backglow uses ScreenCaptureKit to capture the picture locally on your Mac and leaves its own windows out.</p></li>
         <li><h3>Sample the colors</h3><p>For each LED, your GPU uses Metal to average the colors along one stretch of the screen edge. You can see every zone in the preview.</p></li>
-        <li><h3>Light the strip</h3><p>Your Mac sends the colors over USB to an ESP32 or ESP8266. The controller updates the strip up to 60 times a second.</p></li>
+        <li><h3>Light the strip</h3><p>Your Mac sends the colors over USB to an ESP32, ESP8266 or Arduino. The controller updates the strip up to 60 times a second.</p></li>
         </ol>
       </div>
       <a href="/assets/screens/en/dashboard.jpg"><img src="/assets/screens/en/dashboard.jpg" loading="lazy" width="1600" height="1006" alt="Backglow window with live preview: a sunset framed by 59 numbered zones, each showing the color of the image edge."></a>
@@ -242,7 +244,7 @@
       <ul class="checklist">
         <li>A Mac with macOS 14 or later<span>With Apple silicon, or build the app yourself with Xcode 26.</span></li>
         <li>An addressable LED strip<span>WS2812B, stuck around the back of your monitor.</span></li>
-        <li>An ESP32 or ESP8266<span>The matching firmware is in the repository.</span></li>
+        <li>An ESP32, ESP8266 or Arduino<span>Uno or Nano. Backglow installs the firmware itself over USB.</span></li>
         <li>A 5 V power supply<span>Sized for your number of LEDs, with a shared ground.</span></li>
       </ul>
       <p class="more"><a href="/en/docs/">Step-by-step guide →</a></p>
@@ -255,21 +257,21 @@
     <div class="faq">
       <details><summary>What is Backglow?</summary><p>Backglow is a free, open-source macOS app that reads the edges of your screen in real time and sends their colors to an LED strip behind your monitor. The result is a backlight that follows the picture.</p></details>
       <details><summary>Is this Ambilight for Mac?</summary><p>Backglow works on the same principle as Ambilight on Philips TVs, but it is an independent DIY project for Mac displays and is not affiliated with Philips.</p></details>
-      <details><summary>Which LED strips and controllers are supported?</summary><p>Addressable WS2812B strips with GRB color order and up to 255 LEDs, driven by an ESP32 Dev Module or a NodeMCU ESP8266. The firmware for both is in the repository.</p></details>
+      <details><summary>Which LED strips and controllers are supported?</summary><p>Addressable WS2812B strips with up to 255 LEDs, driven by an ESP32, an ESP8266 such as the NodeMCU, or an Arduino Uno or Nano. Backglow installs the matching firmware itself over USB. You then set the data pin, color order and brightness cap in the app.</p></details>
       <details><summary>Does Backglow run on Intel Macs?</summary><p>Backglow runs on macOS 14 Sonoma and later. The ready-made download is for Apple silicon Macs; on an Intel Mac you build the app yourself with Xcode 26.</p></details>
       <details><summary>Does it work with an external monitor?</summary><p>Yes. In the app you choose the display the strip is mounted behind, whether that is the built-in display or an external monitor.</p></details>
-      <details><summary>Does it work over Wi-Fi or with WLED?</summary><p>Not at the moment. Backglow sends the colors to the ESP over a USB cable, which keeps latency low and needs no network.</p></details>
+      <details><summary>Does it work over Wi-Fi or with WLED?</summary><p>Not over Wi-Fi: Backglow sends the colors to the controller over a USB cable, which keeps latency low and needs no network. It can also send them in the common Adalight format that WLED and many Arduino sketches understand. I have not tried this with a WLED controller on a USB cable yet.</p></details>
       <details><summary>How is it different from HyperHDR or Hyperion?</summary><p>Backglow is a native Mac app with no server or web interface: pick a display, connect the strip, done. Its image processing follows the techniques of HyperHDR, rewritten in Swift with Metal.</p></details>
       <details><summary>Does Backglow cost anything or collect data?</summary><p>No. Backglow is free under GPL-3.0, runs entirely on your Mac and never connects to the internet. See the <a href="/en/privacy/">privacy policy</a> for details.</p></details>
     </div>
   </div></section>
 
   <section class="cta"><div class="wrap">
-    <h2>Backglow 3.3 for Mac</h2>
-    <p>Backglow is free, signed and notarized by Apple. It runs on macOS 14 Sonoma or later in English and German. You can also pick a solid color or a shade of white from cool to warm in the menu bar.</p>
+    <h2>Backglow 3.5 for Mac</h2>
+    <p>Backglow is free, signed and notarized by Apple. It runs on macOS 14 Sonoma or later in English and German and brings the firmware for your controller. You can also pick a solid color or a shade of white from cool to warm in the menu bar.</p>
     <div class="actions">
-      <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.3.0/Backglow-3.3.0.dmg">Download (DMG)</a>
-      <a href="https://github.com/Janldeboer/Backglow/releases/tag/v3.3.0">Release notes</a>
+      <a class="button primary" href="https://github.com/Janldeboer/Backglow/releases/download/v3.5.0/Backglow-3.5.0.dmg">Download (DMG)</a>
+      <a href="https://github.com/Janldeboer/Backglow/releases/tag/v3.5.0">Release notes</a>
       <a href="https://github.com/Janldeboer/Backglow/issues">Report an issue</a>
     </div>
   </div></section>
