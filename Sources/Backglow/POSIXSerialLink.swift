@@ -25,9 +25,9 @@ final class POSIXSerialLink: ESPSerialLink {
             cfmakeraw(&options)
             options.c_cflag |= tcflag_t(CLOCAL | CREAD)
             options.c_cflag &= ~tcflag_t(CRTSCTS)
-            if cfsetspeed(&options, speed_t(baudRate)) == 0 {
-                try check(tcsetattr(descriptor, TCSANOW, &options))
-            } else {
+            // termios takes only the standard rates up to 230400 (cfsetspeed accepts any
+            // number, tcsetattr then fails); other rates such as 250000 go through IOSSIOSPEED.
+            if cfsetspeed(&options, speed_t(baudRate)) != 0 || tcsetattr(descriptor, TCSANOW, &options) != 0 {
                 try check(cfsetspeed(&options, speed_t(B115200)))
                 try check(tcsetattr(descriptor, TCSANOW, &options))
                 var customSpeed = UInt32(baudRate)
