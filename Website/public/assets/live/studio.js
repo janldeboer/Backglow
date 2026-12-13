@@ -219,7 +219,11 @@ export async function start(canvas, context, recover, active) {
   let previous = 0,
     lastTime = -1,
     dirty = true,
-    failed = false;
+    failed = false,
+    // Safari can hand WebGL a black frame from a video that never played, for
+    // example when Low Power Mode blocks autoplay. Show the still until then.
+    decoded = false,
+    blocked = false;
   const events = new AbortController();
   const options = { signal: events.signal, passive: true };
   const label = motion.getAttribute('aria-label');
@@ -259,10 +263,23 @@ export async function start(canvas, context, recover, active) {
       video.play().catch((error) => {
         if (running && error.name !== 'AbortError') {
           motion.checked = false;
+          blocked = error.name === 'NotAllowedError';
           refreshLabel();
         }
       });
     refreshLabel();
+    update();
+  }
+  // Where muted autoplay is blocked, the first tap or key press starts the movie.
+  function retry(event) {
+    if (!blocked || event.target.closest?.('.motion')) return;
+    blocked = false;
+    motion.checked = true;
+    playback();
+  }
+  function noteFrame() {
+    if (decoded || video.paused || !(video.currentTime > 0)) return;
+    decoded = true;
     update();
   }
   renderer.debug.onShaderError = (gl, program, vs, fs) => {
@@ -286,7 +303,7 @@ export async function start(canvas, context, recover, active) {
     t += (target - t) * (1 - Math.exp(-dt / 63));
     if (Math.abs(t - target) < 0.00015) t = target;
     // The same opaque canvas owns the view from the very first frame.
-    const poster = video.readyState < 2;
+    const poster = video.readyState < 2 || !decoded;
     const still = posters[Number(light.checked)];
     if (poster && !still.image.naturalWidth) {
       canvas.hidden = true;
@@ -322,6 +339,7 @@ export async function start(canvas, context, recover, active) {
   let frameHandle;
   function onFrame() {
     if (!running) return;
+    noteFrame();
     update();
     frameHandle = video.requestVideoFrameCallback(onFrame);
   }
@@ -345,6 +363,9 @@ export async function start(canvas, context, recover, active) {
   video.addEventListener('loadeddata', update, options);
   video.addEventListener('seeked', update, options);
   video.addEventListener('playing', update, options);
+  video.addEventListener('timeupdate', noteFrame, options);
+  for (const type of ['click', 'touchend', 'keydown'])
+    document.addEventListener(type, retry, { ...options, capture: true });
   video.addEventListener('error', recover, options);
   if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
   resize();
