@@ -11,7 +11,13 @@ async function configure() {
   stop?.();
   stop = null;
   fallback.remove();
+  const tour = document.querySelector('.tour');
+  const video = tour.querySelector('video');
+  tour.classList.remove('loading');
   if (preference.matches) return;
+  // Keep the first frame in place until the scene is ready, even on a slow link.
+  tour.classList.add('loading');
+  video.pause();
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   function recover() {
@@ -19,7 +25,9 @@ async function configure() {
     generation++;
     stop?.();
     stop = null;
+    tour.classList.remove('loading');
     document.head.append(fallback);
+    if (tour.querySelector('.motion input').checked) video.play().catch(() => {});
   }
   try {
     const gl = canvas.getContext('webgl2', {
@@ -32,8 +40,10 @@ async function configure() {
     const module = await import('./studio.js');
     if (request !== generation) return;
     const cleanup = await module.start(canvas, gl, recover, () => request === generation);
-    if (request === generation) stop = cleanup;
-    else cleanup?.();
+    if (request === generation) {
+      stop = cleanup;
+      tour.classList.remove('loading');
+    } else cleanup?.();
   } catch (error) {
     console.warn('Using the rendered camera path.', error);
     recover();

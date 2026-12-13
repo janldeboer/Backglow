@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {
   vertex,
   fragment,
+  visibility,
   ledVertex,
   ledFragment,
   insetVertex,
@@ -67,8 +68,15 @@ function position(camera, t) {
 }
 
 export async function start(canvas, context, recover, active) {
-  const [model, colors] = await Promise.all([binary('studio.bin'), binary('strip.bin')]);
-  if (!active()) return;
+  const [model, colors, desktop] = await Promise.all([
+    binary('studio.bin'),
+    binary('strip.bin'),
+    new T.TextureLoader().loadAsync(new URL('desk.webp', import.meta.url).href),
+  ]);
+  if (!active()) {
+    desktop.dispose();
+    return;
+  }
   if (colors.byteLength !== ROWS * LEDS * 3) throw new Error('Invalid LED track');
   const { geo, centers } = unpack(model);
   const tour = document.querySelector('.tour');
@@ -123,7 +131,16 @@ export async function start(canvas, context, recover, active) {
     texture.generateMipmaps = false;
     return texture;
   });
+  // The geometry is static. Determine which surfaces the Cycles camera saw once,
+  // so its animated lighting can be sampled on the moving model without
+  // projecting the monitor onto the wall or the keyboard onto the desk.
+  const reference = new T.WebGLRenderTarget(1920, 960, {
+    minFilter: T.NearestFilter,
+    magFilter: T.NearestFilter,
+  });
   const uniforms = {
+    visibleSurface: { value: reference.texture },
+    desktop: { value: desktop },
     original: {
       value: new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     },
@@ -146,6 +163,12 @@ export async function start(canvas, context, recover, active) {
     }),
   );
   scene.add(studio);
+  const surfacePass = new T.ShaderMaterial({
+    uniforms: { original: uniforms.original },
+    vertexShader: vertex,
+    fragmentShader: visibility,
+    side: T.DoubleSide,
+  });
   const quad = new T.PlaneGeometry(0.046, 0.046);
   const bulbs = new T.InstancedBufferGeometry().copy(quad);
   bulbs.setAttribute('center', new T.InstancedBufferAttribute(centers, 3));
@@ -246,6 +269,14 @@ export async function start(canvas, context, recover, active) {
     console.warn(gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs));
     failed = true;
   };
+  scene.overrideMaterial = surfacePass;
+  glow.visible = inset.visible = false;
+  renderer.setRenderTarget(reference);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  scene.overrideMaterial = null;
+  surfacePass.dispose();
+
   function draw(now) {
     pending = 0;
     if (!running || !visible || document.hidden) return;
@@ -254,10 +285,10 @@ export async function start(canvas, context, recover, active) {
     const moving = t !== target;
     t += (target - t) * (1 - Math.exp(-dt / 63));
     if (Math.abs(t - target) < 0.00015) t = target;
-    // The film element already renders the exact front plate. Skip GPU work at rest there.
+    // The same opaque canvas owns the view from the very first frame.
     const poster = video.readyState < 2;
     const still = posters[Number(light.checked)];
-    if (!t || (poster && !still.image.naturalWidth)) {
+    if (poster && !still.image.naturalWidth) {
       canvas.hidden = true;
       return;
     }
@@ -280,19 +311,21 @@ export async function start(canvas, context, recover, active) {
       }
       if (failed) return recover();
       canvas.hidden = false;
-      canvas.style.opacity = smooth(t, 0, 0.085);
       lastTime = time;
       dirty = false;
     }
-    if (t !== target || (!poster && !video.paused)) schedule();
+    if (t !== target || (!frameClock && !poster && !video.paused)) schedule();
   }
-  // Compile before the first scroll event, even when the camera is at rest.
-  renderer
-    .compileAsync(scene, camera)
-    .then(() => {
-      if (failed && running) recover();
-    })
-    .catch(recover);
+  // At rest, only draw when the decoder delivers a frame. Scrolling still
+  // runs at the display refresh rate, including while playback is paused.
+  const frameClock = typeof video.requestVideoFrameCallback === 'function';
+  let frameHandle;
+  function onFrame() {
+    if (!running) return;
+    update();
+    frameHandle = video.requestVideoFrameCallback(onFrame);
+  }
+  if (frameClock) frameHandle = video.requestVideoFrameCallback(onFrame);
   canvas.hidden = true;
   host.append(canvas);
   tour.classList.add('realtime');
@@ -320,6 +353,7 @@ export async function start(canvas, context, recover, active) {
   return () => {
     running = false;
     cancelAnimationFrame(pending);
+    if (frameClock) video.cancelVideoFrameCallback(frameHandle);
     observer.disconnect();
     size.disconnect();
     events.abort();
@@ -336,6 +370,8 @@ export async function start(canvas, context, recover, active) {
       studio.material,
       glow.material,
       geo,
+      desktop,
+      reference,
       quad,
       bulbs,
       renderer,

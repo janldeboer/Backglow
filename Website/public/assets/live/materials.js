@@ -14,25 +14,27 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
 }`;
 
+// Cache surface type and view depth (in metres) at the original camera.
+// Pack depth into two channels to avoid requiring float render targets.
+export const visibility = `
+varying vec3 direction, front;
+flat varying int kind;
+void main() {
+  if (kind == 5 && (direction.y < .99 || gl_FrontFacing)) discard;
+  float depth = floor(front.z * 8192. + .5);
+  gl_FragColor = vec4(floor(depth / 256.), mod(depth, 256.), float(kind), 255.) / 255.;
+}`;
+
 export const fragment = `
 varying vec3 point, direction, front;
 flat varying int kind;
-uniform sampler2D movie, bounce;
+uniform sampler2D movie, bounce, visibleSurface, desktop;
 uniform float timeRow, lit, progress, poster;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx)*.1031);
   q += dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-             mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
-float contact(vec2 at, vec2 extent, float spread) {
-  return exp(-length(max(abs(point.xy-at)-extent,0.))/spread);
 }
 vec3 sampleLED(float index) {
   return texture2D(bounce,vec2((index+.5)/108.,timeRow)).rgb * lit;
@@ -54,25 +56,21 @@ vec3 plaster() {
   vec3 base = vec3(.105,.114,.135) + vec3(.09,.048,.024)*smoothstep(.0,.8,p.x);
   // Let the unlit ends of the six-metre wall meet the room background.
   vec3 room = vec3(6.,11.,20.)/255.;
-  return mix(base,room,smoothstep(1.1,3.,abs(p.x)))+1.03*edge*falloff;
+  return mix(base,room,smoothstep(1.1,3.,abs(p.x))) + (1.-exp(-1.32*edge*falloff));
 }
 vec3 timber() {
   vec2 q = point.xy;
-  float grain = noise(q*vec2(9.,146.) + noise(q*5.)*2.) + .42*noise(q*vec2(19.,680.));
-  float pool = .54+.48*exp(-dot(q,q)*3.);
-  vec3 color = vec3(.27,.145,.082) * pool * (.64+.47*grain);
-  color += vec3(.115,.073,.031)*exp(-abs(q.y+.16)*6.);
-  color += .12*sampleLED(73.)*exp(-5.*abs(q.x)-11.*abs(q.y));
-  float shade = contact(vec2(0.,-.042),vec2(.084,.083),.025)
-              + contact(vec2(.295,-.06),vec2(.059),.017)
-              + contact(vec2(0.,-.246),vec2(.137,.055),.012)
-              + contact(vec2(.186,-.233),vec2(.018,.035),.012)
-              + exp(-max(length(q-vec2(-.325,-.158))-.027,0.)*40.);
-  return color * (1.-.78*min(1.,shade));
+  // The orthographic bake ends where the plaster intersects the tabletop.
+  vec2 grain = vec2(q.x,min(q.y,.107));
+  vec3 wood = texture2D(desktop,(grain+vec2(.21,.293))/vec2(2.3,.92)+.5).rgb;
+  wood *= 1.-.38*smoothstep(.22,.48,abs(q.x));
+  vec3 light = sampleLED(71.5-60.*clamp(q.x,-.29,.29));
+  float spill = exp(-10.*max(abs(q.x)-.27,0.)-9.*max(.095-q.y,0.));
+  return wood + light*vec3(.34,.40,.45)*spill;
 }
 void main() {
   // The original film contains two synchronized exposures, stacked vertically.
-  // Project only its LCD region back onto the real, tilted LCD mesh.
+  // The LCD always samples the film, even at grazing angles.
   vec2 uv = front.xy/front.z;
   if (kind == 6) {
     gl_FragColor = vec4(movieAt(clamp(uv,vec2(.444,.331),vec2(.889,.831))),1.);
@@ -92,10 +90,13 @@ void main() {
     // The camera turns away before crossing it. Never draw the reverse side.
     if (direction.y < .99 || gl_FrontFacing) discard;
     c = plaster();
-    // Use the baked wall in the frontal view, then fade to the exposed plaster.
-    vec2 gap = abs(uv-vec2(.667,.581))-vec2(.232,.267);
-    float baked = smoothstep(.0,.06,max(gap.x,gap.y))*(1.-smoothstep(.03,.20,progress));
-    c = mix(c,movieAt(clamp(uv,.001,.999)),baked);
+    // Extend the front wall into regions previously hidden behind the monitor.
+    vec2 gap = abs(uv-vec2(.6667,.58))-vec2(.232,.267);
+    float exposed = smoothstep(.001,.048,max(gap.x,gap.y));
+    exposed *= smoothstep(.30,.348,uv.y);
+    exposed *= 1.-smoothstep(.93,1.,uv.y);
+    exposed *= smoothstep(0.,.065,min(uv.x,1.-uv.x));
+    c = mix(c, movieAt(clamp(uv,.001,.999)), exposed);
   } else if (kind == 4) {
     c = timber();
   } else if (kind == 0) {
@@ -134,6 +135,20 @@ void main() {
     c = vec3(.42,.48,.5)*(.6+up+spec+cool);
   } else {
     c = vec3(.35,.235,.12);
+  }
+  // Project the changing Cycles radiance onto the corresponding surfaces.
+  // View-dependent highlights become less reliable at oblique angles.
+  vec3 hit = floor(texture2D(visibleSurface,uv).rgb * 255. + .5);
+  float depth = dot(hit.rg, vec2(256.,1.)) / 8192.;
+  if (kind != 4 && kind != 5 && hit.b == float(kind) && abs(front.z - depth) < .009) {
+    vec3 originalEye = normalize(vec3(0.,-2.14,.528) - point);
+    float alignment = dot(originalEye,eye);
+    float weight = smoothstep(.60,.99,alignment);
+    // Never carry the frontal reflection around to the back of the stand.
+    weight *= smoothstep(.0,.08,dot(n,originalEye));
+    vec2 edge = min(uv, 1.-uv);
+    weight *= smoothstep(0.,.012,min(edge.x,edge.y));
+    c = mix(c, movieAt(clamp(uv,.001,.999)), weight);
   }
   // Dim distant desk accessories as the camera moves close to the housing.
   float macro = smoothstep(.66,.93,progress);

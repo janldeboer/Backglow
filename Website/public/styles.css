@@ -310,6 +310,7 @@ address { font-style: normal; }
 /* The native video stays in the document as both a texture source and a fallback. */
 .orbit { display: none; }
 @media (prefers-reduced-motion: no-preference) {
+  .tour.loading .scene video, .tour.realtime .scene video { opacity: 0; }
   .tour.realtime { --travel: clamp(980px, 160svh, 1860px); }
   .tour.realtime::after { content: ""; display: block; height: var(--travel); }
   .tour.realtime .hero { position: sticky; top: min(0px, 50svh - 25vw); }

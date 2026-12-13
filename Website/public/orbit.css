@@ -11,9 +11,6 @@
     .tour .hero { position: sticky; top: min(0px, 50svh - 25vw); }
     .orbit {
       display: block; position: absolute; inset: 0; pointer-events: none;
-      animation: reveal linear both;
-      animation-timeline: --turn;
-      animation-range: exit-crossing 0px exit-crossing 5svh;
     }
     /* Bleed the tile edges past the mask so filtering cannot reveal adjacent frames. */
     .orbit span {
@@ -40,25 +37,11 @@
     .orbit span:nth-child(10) { --sheet: 9; --lit: url("/assets/orbit/09.webp"); --dark: url("/assets/orbit/09-off.webp"); }
     .orbit span:nth-child(11) { --sheet: 10; --lit: url("/assets/orbit/10.webp"); --dark: url("/assets/orbit/10-off.webp"); }
     .orbit span:nth-child(12) { --sheet: 11; --lit: url("/assets/orbit/11.webp"); --dark: url("/assets/orbit/11-off.webp"); }
-    .tour .motion {
-      animation: hide-film-control linear both;
-      animation-timeline: --turn;
-      animation-range: exit-crossing 0px exit-crossing 5svh;
-    }
+    /* Start on the first rendered camera frame, without a second moving image. */
+    .tour .hero .scene video, .tour .hero .motion { display: none; }
     @media (max-width: 900px) {
       .tour { --travel: max(840px, 125svh); }
       .tour .hero { top: -56px; }
-      .tour .demo-controls {
-        animation: center-switch linear both;
-        animation-timeline: --turn;
-        animation-range: exit-crossing 0px exit-crossing 8svh;
-      }
-    }
-    @keyframes center-switch { to { transform: translateX(28px); } }
-    @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes hide-film-control {
-      from { opacity: 1; visibility: visible; }
-      to { opacity: 0; visibility: hidden; }
     }
     @keyframes dolly {
       0%   { opacity: 1; background-position: 0 0; }

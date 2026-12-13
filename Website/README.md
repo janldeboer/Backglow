@@ -58,7 +58,7 @@ The lake and original desk scripts build the base scene. The animation replaces 
 
 `public/assets/live/start.js` starts the Three.js renderer when WebGL 2 is available and the viewer has not requested reduced motion. The two Three.js r180 modules and their MIT license are in `public/assets/vendor/`. Serve these files, the model and the LED track from the same origin. The preview does not use a CDN, capture the visitor's screen or send any interaction data.
 
-The video is the only clock. The browser reuses the front plate at rest, projects its LCD region onto the tilted display in motion and samples the same video texture for the inset behind the panel. The simulated 60 Hz RGB track runs for the same ten seconds. Linear interpolation and repeat wrapping keep the strip aligned with playback through a pause or loop. The film and LED output pause when the scene leaves the viewport. The camera independently follows the scroll offset with short time-based damping.
+The video is the only clock. An opaque canvas draws the same 3D scene at rest and in motion. The video supplies the LCD, the inset and animated lighting on the surfaces seen by the original Cycles camera. A single render pass at startup records material IDs and depth. The shader checks both before projecting the film onto the geometry and reduces the contribution at grazing angles. This keeps the original highlight on the foot without projecting it through the stand. The desk uses a separate overhead Cycles bake to preserve shadows when objects move across the view. The simulated 60 Hz RGB track runs for the same ten seconds. Linear interpolation and repeat wrapping keep the strip aligned with playback through a pause or loop. The film and LED output pause when the scene leaves the viewport. The camera independently follows the scroll offset with short time-based damping.
 
 `export_live.py` triangulates the evaluated Blender meshes in metres with Z up. `studio.js` decodes the indexed mesh and draws the 108 emitters as instances. `materials.js` approximates wood, metal, contact shadows, wall spill and optical bloom in WebGL. The wall uses the inward view of the slab at the desk edge. It leaves the frame as the camera turns, before the camera crosses its plane. The lower rail lights the stand according to the angle of emission and the receiving surface normal. The live camera descends to the lower rail to show its color changes during the darker shots.
 
@@ -67,13 +67,17 @@ After preparing the film and keyed Blender scene above, rebuild the browser data
 ```sh
 DEST="Website/public/assets/live" blender -b "$DEST/Backglow-WS2812B.blend" --python-exit-code 1 -P Website/artwork/export_live.py
 cp "$DEST/rgb.bin" Website/public/assets/live/strip.bin
+blender -b "$DEST/Backglow-WS2812B.blend" --python-exit-code 1 -P Website/artwork/table.py
+cwebp -q 91 "$DEST/desk.png" -o Website/public/assets/live/desk.webp
 ```
 
-Check both homepages at narrow and wide sizes. Scroll slowly past the side, stop at the back for a full loop, pause, toggle lighting, then reverse direction. Around 70% travel, pause on the bright orange shot. The lower rail should toggle without a colored band appearing across the back of the stand. With WebGL disabled the pre-rendered path should load. With reduced motion there should be no extra scroll distance or model download.
+After installing the new assets, replace the two provisional stills with the corresponding first canvas frames. Capture at 1920 × 960 before the CSS mask, with playback paused at zero and the lights on and off. Encode each WebP at quality 92 with sharp YUV. The stills cover model loading and reduced motion.
+
+Check both homepages at narrow and wide sizes. With playback paused, check the first 10% of travel in both directions. The canvas should stay visible at full opacity, the keyboard should have a single outline, and the reflection on the foot should follow the metal. Scroll slowly past the side, stop at the back for a full loop, pause, toggle lighting, then reverse direction. Around 70% travel, pause on the bright orange shot. The lower rail should toggle without a colored band appearing across the back of the stand. With WebGL disabled the pre-rendered path should load. With reduced motion there should be no extra scroll distance or model download.
 
 ### Rendered scroll fallback
 
-Without JavaScript or WebGL the landing pages use a sticky hero and a CSS view timeline. Native scrolling in either direction selects one of 96 camera positions. Each of the 12 layers shows eight views in a 4 × 2 WebP sheet. The light switch changes sheets without moving the camera. Browsers without scroll timelines or with reduced motion use the original hero without the extra scrolling distance.
+Without JavaScript or WebGL the landing pages use a sticky hero and a CSS view timeline. Where supported, the rendered tour shows the first still from the start and native scrolling in either direction selects one of 96 camera positions. Each of the 12 layers shows eight views in a 4 × 2 WebP sheet. The light switch changes sheets without moving the camera. Browsers without scroll timelines or with reduced motion use the original hero without the extra scrolling distance.
 
 To regenerate the sheets after building the keyed Blender file above, run these commands from the repository root. Leave `Screen.mp4` next to the Blender file.
 
