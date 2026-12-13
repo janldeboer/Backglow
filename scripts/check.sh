@@ -38,6 +38,10 @@ firmware_protocol() {
     clang++ -std=c++17 -DESP32 -DLED_DATA_PIN=18 -I Firmware/BackglowController/tests/stubs \
         Firmware/BackglowController/tests/host_protocol.cpp -o "$scratch/host-protocol"
     "$scratch/host-protocol"
+    clang++ -std=c++17 -D__AVR_ATmega328P__ -DBACKGLOW_HOST_TEST -DLED_DATA_PIN=6 \
+        -I Firmware/BackglowController/tests/stubs \
+        Firmware/BackglowController/tests/host_avr.cpp -o "$scratch/host-avr"
+    "$scratch/host-avr"
 }
 
 # Extracts the strings from the sources into a copy of the catalog; the real one must not change.

@@ -25,7 +25,7 @@
         {
           "offset": 65536,
           "file": "esp32dev/firmware.bin",
-          "sha256": "babd7bd2c07ddee43e904e5ca2f49b55378fb95e8dbe866d61e5bf5d285f9c4a"
+          "sha256": "699b38c40b35ee7d7637ba4f534469b1c7f6e7fba195db64f63dca7d6f51a712"
         }
       ]
     },
@@ -38,7 +38,7 @@
         {
           "offset": 0,
           "file": "nodemcuv2/firmware.bin",
-          "sha256": "75c08cfcadd189dce69f5f9330a31f41a9b8fa4dac7b60f46bf7ee5f34735cd9"
+          "sha256": "93182c07854fd08a94b667a259898b7691a48976dd4ca582f3e2a96863eaa312"
         }
       ]
     }

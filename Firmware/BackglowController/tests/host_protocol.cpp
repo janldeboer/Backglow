@@ -163,7 +163,7 @@ int main() {
   hasHardware = false; hwRevision = 0; activeHwSlot = -1;
   activeDataPin = kDefaultDataPin; activeColorOrder = 0; activeMaxBrightness = kDefaultMaxBrightness;
   loadProfile();
-  initFastLED();
+  initLEDs();
   assert(hasHardware && hwRevision == 1 && activeDataPin == 4 && activeColorOrder == 1 && activeMaxBrightness == 80);
   assert(FastLED.pin == 4 && FastLED.brightness == 80);
   CRGB mapped = makeColor(10, 20, 30); // RGB order through GRB FastLED swaps R & G

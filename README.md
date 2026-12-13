@@ -13,7 +13,7 @@ Website and docs: [backglow.jandeboer.de](https://backglow.jandeboer.de)
 - macOS 14 or later on a Metal-capable Mac. Liquid Glass surfaces need macOS 26; macOS 14 and 15 show standard materials instead.
 - Xcode 26 or later to build from source.
 - Screen Recording permission for live capture.
-- Optional serial LED controller running the included ESP32/ESP8266 firmware, the legacy sketch, or any firmware that speaks Adalight over USB, such as WLED.
+- Optional serial LED controller running the included firmware (ESP32, ESP8266, Arduino Uno or Nano), the legacy sketch, or any firmware that speaks Adalight over USB, such as WLED.
 
 ## Build and run
 
@@ -83,7 +83,7 @@ The **Protokoll** setting chooses how colors are sent. **Automatisch** sends Ada
 
 The serial library is ORSSerialPort **2.1.0**, the latest upstream release checked for this rebuild. It is vendored at `Vendor/ORSSerialPort` so builds do not depend on GitHub access. Its MIT license is in that directory. The app's own license is GPL-3.0, as in the original repository.
 
-The new ESP32/ESP8266 firmware is in [Firmware/BackglowController](Firmware/BackglowController/README.md).
+The new firmware for ESP32, ESP8266 and Arduino Uno/Nano is in [Firmware/BackglowController](Firmware/BackglowController/README.md).
 It stores a versioned profile in ESP32 NVS or ESP8266 LittleFS, accepts Adalight
 frames and continues to accept the `led`/`les` color stream. The legacy sketch does not store profiles.
 Build and board setup are described in the firmware README. The app installs the

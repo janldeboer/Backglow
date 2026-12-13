@@ -476,7 +476,7 @@ private struct MainWindow: View {
                             value: configBinding(\.deviceLEDCount), in: 1...255)
                 }
                 Picker("Baudrate", selection: configBinding(\.baudRate)) {
-                    ForEach([115_200, 230_400, 460_800, 921_600], id: \.self) { rate in
+                    ForEach([115_200, 230_400, 250_000, 460_800, 921_600], id: \.self) { rate in
                         Text(verbatim: "\(rate)").tag(rate)
                     }
                 }

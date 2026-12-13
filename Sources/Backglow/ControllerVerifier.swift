@@ -50,17 +50,31 @@ final class AL3Session {
     func discardInput() { link.discardInput(); parser = ControllerFrameParser() }
     func write(_ data: Data) throws { try link.write(data) }
 
+    /// Resets ESP boards through RTS (EN) and Arduino boards through DTR. The DTR pulse
+    /// comes after the ESP has left reset, so its GPIO0 strap is not sampled low.
     func hardReset() throws {
         try link.setLines(dtr: false, rts: true)
         link.pause(0.1)
         try link.setLines(dtr: false, rts: false)
+        link.pause(0.05)
+        try link.setLines(dtr: true, rts: false)
+        link.pause(0.05)
+        try link.setLines(dtr: false, rts: false)
         parser = ControllerFrameParser()
     }
 
+    /// Sends the probe again every half second: an Arduino ignores it while its bootloader
+    /// runs, and an ATmega328P drops bytes while it drives the strip.
     func handshake(timeout: TimeInterval) throws -> AL3Hello? {
         discardInput()
-        try link.write(ControllerFrame.probe)
-        return try collectHello(timeout: timeout)
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            try link.write(ControllerFrame.probe)
+            if let hello = try collectHello(timeout: min(0.5, max(deadline.timeIntervalSinceNow, 0.05))) {
+                return hello
+            }
+        }
+        return nil
     }
 
     func waitForUnsolicitedHello(timeout: TimeInterval) throws -> AL3Hello? {

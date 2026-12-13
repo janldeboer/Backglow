@@ -423,7 +423,8 @@ final class LightingModel: ObservableObject {
         let frameBytes = SerialPacket.frameByteCount(colorCount: configuration.ledCount,
                                                      maximumLEDs: configuration.deviceLEDCount,
                                                      protocol: streamProtocol)
-        let full = SerialPacket.outputFrequency(frameBytes: frameBytes, baudRate: configuration.baudRate)
+        let full = SerialPacket.outputFrequency(frameBytes: frameBytes, baudRate: configuration.baudRate,
+                                                showLEDs: configuration.deviceLEDCount)
         return 1 / max(full * governor.rateFactor, 10)
     }
 

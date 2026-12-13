@@ -1,25 +1,60 @@
 # Backglow Controller v3
 
 This firmware adds a persistent controller profile and Adalight frames to the
-historical `led`/`les` color stream. It targets generic **ESP32 Dev Module** (`esp32dev`, data pin GPIO18)
-and **NodeMCU ESP8266** (`nodemcuv2`, data pin GPIO5). The pin and board must be
-checked against the actual wiring before flashing. Neither environment is an
-automatic board detector. Serial speed is 230400 baud; the strip type is WS2812B
-with GRB order. The FastLED output limit remains 50/255, matching the old sketch.
+historical `led`/`les` color stream. It targets generic **ESP32 Dev Module** (`esp32dev`, data pin GPIO18),
+**NodeMCU ESP8266** (`nodemcuv2`, data pin GPIO5) and **Arduino Uno and Nano**
+(`uno`, `nanoatmega328`, ATmega328P at 16 MHz, data pin D6). The pin and board must be
+checked against the actual wiring before flashing. No environment is an
+automatic board detector. Serial speed is 230400 baud on ESP boards and 250000 baud
+on the ATmega328P (see below); the strip type is WS2812B with GRB order. The output
+limit remains 50/255, matching the old sketch.
 The separate legacy Arduino sketch is preserved unchanged.
 
 Build with PlatformIO from this directory:
 
 ```sh
-pio run -e esp32dev -e nodemcuv2
+pio run -e esp32dev -e nodemcuv2 -e uno
 ```
 
-The host-side firmware protocol check runs without a board:
+The host-side firmware checks run without a board; `scripts/check.sh` runs both:
 
 ```sh
 clang++ -std=c++17 -DESP32 -DLED_DATA_PIN=18 -I tests/stubs \
   tests/host_protocol.cpp -o /tmp/backglow-protocol && /tmp/backglow-protocol
+clang++ -std=c++17 -D__AVR_ATmega328P__ -DBACKGLOW_HOST_TEST -DLED_DATA_PIN=6 -I tests/stubs \
+  tests/host_avr.cpp -o /tmp/backglow-avr && /tmp/backglow-avr
 ```
+
+## Arduino Uno and Nano
+
+Uno and Nano share one image. The app cannot install it yet; upload it with PlatformIO
+(or the Arduino IDE) over the board's bootloader:
+
+```sh
+pio run -e uno -t upload --upload-port /dev/cu.usbmodem…            # Uno
+pio run -e nanoatmega328 -t upload --upload-port /dev/cu.usbserial-… # Nano, old bootloader (57600)
+```
+
+Nanos with the newer Optiboot bootloader upload with `-e nanoatmega328new` after adding
+that environment, or with **Processor → ATmega328P** in the Arduino IDE.
+
+- **Baud rate 250000.** A 16 MHz ATmega328P can only approximate 230400 (it runs at
+  222222, −3.5 %). The Uno's ATmega16U2 shares that error, but the CH340 on most Nanos
+  does not, and commands from the Mac get lost. 250000 divides 16 MHz exactly. Choose
+  **250000** under **Gerät → Baudrate** in the app.
+- **Data pin.** D2 to D13 can be chosen at runtime; D0 and D1 carry the serial link.
+  FastLED needs one compiled driver per pin, which does not fit into 2 KB of RAM, so
+  the ATmega328P drives the strip with Adafruit NeoPixel, which takes the pin at runtime.
+- **Storage.** Profile and hardware sections use the same two-slot scheme in EEPROM
+  (bytes 16–159). `EEPROM.update` only writes changed bytes.
+- **Chip ID.** The ATmega328P has no serial number. A random ID is drawn on the first
+  start and kept in EEPROM bytes 0–9.
+- **Restart.** A changed LED count or hardware section restarts the sketch with a jump to
+  address 0 instead of the watchdog, which hangs Nanos with the old bootloader.
+- **Receiving while the strip updates.** Interrupts are off while the ATmega328P writes
+  the LEDs (about 30 µs per LED), so bytes arriving then are lost. The app leaves that
+  time between frames, and a pause of 40 ms in the stream ends any partial frame on
+  every board.
 
 The app installs these images itself under **Gerät → Firmware**. To build the images
 it ships, run `./scripts/build-firmware.sh` from the repository root; it writes one
@@ -48,7 +83,7 @@ BACKGLOW_BUILD_HOST=lab ./scripts/build-firmware.sh
   the profile, writes the other of two CRC-protected storage slots and verifies
   the bytes. The app then reads the profile back and compares it to the requested
   values. Identical profiles are not written again.
-- ESP32 uses Preferences/NVS. ESP8266 uses LittleFS. The two-slot scheme retains
+- ESP32 uses Preferences/NVS. ESP8266 uses LittleFS. The ATmega328P uses EEPROM. The two-slot scheme retains
   the previously valid profile if a write is interrupted. This still needs power
   interruption testing on real hardware. A changed physical LED
   count triggers a controller restart after the save acknowledgement, so FastLED
@@ -92,9 +127,11 @@ color stream (`Adalight` or `led`/`les`) and transport:
   `ledType (u8: 0 = WS2812B)`, `colorOrder (u8: 0=GRB, 1=RGB, 2=BRG, 3=RBG, 4=GBR, 5=BGR)`,
   `maxBrightness (u8: 1..255)`, and three reserved zero bytes. Stored in its own
   CRC-protected A/B slots (`hwA`/`hwB` or `/cfg-hw-a.bin`/`/cfg-hw-b.bin`). Only
-  GPIO pins from the board's safe whitelist reported by `capabilities` (16) are
+  pins from the board's safe whitelist reported by `capabilities` (16) are
   accepted. Changing pin, color order or brightness triggers a clean restart after
-  saving so FastLED initializes with the new hardware settings.
+  saving so the LED driver initializes with the new hardware settings.
+- **Capabilities (16):** chip family (1 ESP8266, 2 ESP32, 3 ATmega328P), default
+  pin, active pin, bit mask of supported sections, number of pins, then the pins.
 
 The 24-byte profile is: schema version (1), physical LED count (u16), active LED
 count (u16), rows (u8), columns (u8), start offset (u16), flags (u8: reverse bit

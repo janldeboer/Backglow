@@ -1,15 +1,22 @@
 #include <Arduino.h>
-#include <FastLED.h>
 #include <string.h>
 
 #include "version.h"
 
 #if defined(ESP32)
+#include <FastLED.h>
 #include <Preferences.h>
 #elif defined(ESP8266)
+#include <FastLED.h>
 #include <LittleFS.h>
+#elif defined(__AVR_ATmega328P__)
+// Arduino Uno and Nano: settings live in the 1 KB EEPROM. FastLED needs one driver per
+// pin, which does not fit the 2 KB RAM; Adafruit NeoPixel takes the pin at runtime.
+#include <Adafruit_NeoPixel.h>
+#include <EEPROM.h>
+#define BACKGLOW_AVR 1
 #else
-#error This firmware supports ESP32 and ESP8266 only.
+#error This firmware supports ESP32, ESP8266 and ATmega328P (Arduino Uno, Nano) only.
 #endif
 
 // AL3 / BG Config control protocol: magic, message, one-byte length, payload, CRC16-CCITT.
@@ -51,15 +58,46 @@ enum ErrorCode : uint8_t {
 static constexpr uint8_t kChipFamily = 2;
 static constexpr uint8_t kSafePins[] = {
     2, 4, 5, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33};
-#else
+#elif defined(ESP8266)
 static constexpr uint8_t kChipFamily = 1;
 static constexpr uint8_t kSafePins[] = {2, 4, 5, 12, 13, 14};
+#else
+// D0 and D1 carry the USB serial link.
+static constexpr uint8_t kChipFamily = 3;
+static constexpr uint8_t kSafePins[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
 #endif
 
 static constexpr uint8_t kDefaultDataPin = LED_DATA_PIN;
+
+// 230400 baud on ESP boards. A 16 MHz ATmega328P misses 230400 by 3.5 %, which a Nano's
+// CH340 does not tolerate; 250000 divides 16 MHz exactly.
+#if !defined(BACKGLOW_SERIAL_BAUD)
+#if defined(BACKGLOW_AVR)
+#define BACKGLOW_SERIAL_BAUD 250000
+#else
+#define BACKGLOW_SERIAL_BAUD 230400
+#endif
+#endif
 static constexpr uint8_t kSupportedSectionMask = 0x03; // Layout (1) + Hardware (2)
 
+#if defined(BACKGLOW_AVR)
+// Bytes in wire order with the brightness cap applied, sent as they are.
+uint8_t ledBytes[kMaximumLEDs * 3];
+
+class StripOutput : public Adafruit_NeoPixel {
+ public:
+  void attach(uint8_t *buffer, uint16_t count, int16_t dataPin) {
+    begin();
+    setPin(dataPin);
+    pixels = buffer;
+    numLEDs = count;
+    numBytes = uint16_t(count * 3);
+  }
+};
+StripOutput strip;
+#else
 CRGB leds[kMaximumLEDs];
+#endif
 uint8_t profile[kProfileBytes] = {};
 uint32_t revision = 0;
 bool hasProfile = false;
@@ -140,62 +178,100 @@ bool validHardwareConfig(const uint8_t *data) {
          data[5] == 0 && data[6] == 0 && data[7] == 0;
 }
 
-bool readRawSlot(const char *esp32Key, const char *esp8266Path, uint8_t *record, size_t size) {
+// One storage location per slot: an NVS key on ESP32, a LittleFS file on ESP8266 and an
+// EEPROM address on the ATmega328P (bytes 0–15 hold the chip ID record there).
+struct StorageSlot {
+  const char *key;
+  const char *path;
+  uint16_t address;
+};
+
+static constexpr StorageSlot kProfileSlots[2] = {
+    {"profileA", "/al3-a.bin", 16}, {"profileB", "/al3-b.bin", 64}};
+static constexpr StorageSlot kHardwareSlots[2] = {
+    {"hwA", "/cfg-hw-a.bin", 112}, {"hwB", "/cfg-hw-b.bin", 136}};
+
+bool readRawSlot(const StorageSlot &slot, uint8_t *record, size_t size) {
 #if defined(ESP32)
-  (void)esp8266Path;
   Preferences preferences;
   if (!preferences.begin("ambient-v3", true)) return false;
-  const bool ok = preferences.getBytesLength(esp32Key) == size &&
-                  preferences.getBytes(esp32Key, record, size) == size;
+  const bool ok = preferences.getBytesLength(slot.key) == size &&
+                  preferences.getBytes(slot.key, record, size) == size;
   preferences.end();
   return ok;
-#else
-  (void)esp32Key;
-  File file = LittleFS.open(esp8266Path, "r");
+#elif defined(ESP8266)
+  File file = LittleFS.open(slot.path, "r");
   if (!file) return false;
   const bool ok = file.size() == size && file.read(record, size) == size;
   file.close();
   return ok;
+#else
+  for (size_t i = 0; i < size; ++i) record[i] = EEPROM.read(int(slot.address + i));
+  return true;
 #endif
 }
 
-bool writeRawSlot(const char *esp32Key, const char *esp8266Path, const uint8_t *record, size_t size) {
+bool writeRawSlot(const StorageSlot &slot, const uint8_t *record, size_t size) {
 #if defined(ESP32)
-  (void)esp8266Path;
   Preferences preferences;
   if (!preferences.begin("ambient-v3", false)) return false;
-  const bool ok = preferences.putBytes(esp32Key, record, size) == size;
+  const bool ok = preferences.putBytes(slot.key, record, size) == size;
   preferences.end();
   return ok;
-#else
-  (void)esp32Key;
-  File file = LittleFS.open(esp8266Path, "w");
+#elif defined(ESP8266)
+  File file = LittleFS.open(slot.path, "w");
   if (!file) return false;
   const bool ok = file.write(record, size) == size;
   file.close();
   return ok;
+#else
+  // update() skips unchanged bytes and so spares EEPROM write cycles.
+  for (size_t i = 0; i < size; ++i) EEPROM.update(int(slot.address + i), record[i]);
+  return true;
 #endif
 }
 
 bool readProfileSlot(uint8_t slot, uint8_t *record) {
-  return readRawSlot(slot == 0 ? "profileA" : "profileB",
-                     slot == 0 ? "/al3-a.bin" : "/al3-b.bin", record, kRecordBytes);
+  return readRawSlot(kProfileSlots[slot ? 1 : 0], record, kRecordBytes);
 }
 
 bool writeProfileSlot(uint8_t slot, const uint8_t *record) {
-  return writeRawSlot(slot == 0 ? "profileA" : "profileB",
-                      slot == 0 ? "/al3-a.bin" : "/al3-b.bin", record, kRecordBytes);
+  return writeRawSlot(kProfileSlots[slot ? 1 : 0], record, kRecordBytes);
 }
 
 bool readHardwareSlot(uint8_t slot, uint8_t *record) {
-  return readRawSlot(slot == 0 ? "hwA" : "hwB",
-                     slot == 0 ? "/cfg-hw-a.bin" : "/cfg-hw-b.bin", record, kHardwareRecordBytes);
+  return readRawSlot(kHardwareSlots[slot ? 1 : 0], record, kHardwareRecordBytes);
 }
 
 bool writeHardwareSlot(uint8_t slot, const uint8_t *record) {
-  return writeRawSlot(slot == 0 ? "hwA" : "hwB",
-                      slot == 0 ? "/cfg-hw-a.bin" : "/cfg-hw-b.bin", record, kHardwareRecordBytes);
+  return writeRawSlot(kHardwareSlots[slot ? 1 : 0], record, kHardwareRecordBytes);
 }
+
+#if defined(BACKGLOW_AVR)
+// The ATmega328P has no serial number. A random ID is drawn once and kept in EEPROM so
+// the app can still tell controllers apart.
+static constexpr uint16_t kChipIDAddress = 0;
+uint32_t avrChipID = 0;
+
+void loadChipID() {
+  uint8_t record[10];
+  for (uint8_t i = 0; i < sizeof(record); ++i) record[i] = EEPROM.read(kChipIDAddress + i);
+  if (memcmp(record, "BGID", 4) == 0 && read16(record + 8) == crc16(record, 8)) {
+    avrChipID = read32(record + 4);
+    return;
+  }
+  uint32_t seed = micros();
+  for (uint8_t round = 0; round < 32; ++round) {
+    seed = (seed << 1 | (seed >> 31)) ^ uint32_t(analogRead(A0 + round % 6)) ^ micros();
+  }
+  randomSeed(seed);
+  avrChipID = (uint32_t(random(0x10000)) << 16) | uint32_t(random(0x10000));
+  memcpy(record, "BGID", 4);
+  write32(record + 4, avrChipID);
+  write16(record + 8, crc16(record, 8));
+  for (uint8_t i = 0; i < sizeof(record); ++i) EEPROM.update(kChipIDAddress + i, record[i]);
+}
+#endif
 
 bool validEnvelope(const uint8_t *record, const char *magic, size_t size) {
   return memcmp(record, magic, 4) == 0 &&
@@ -208,6 +284,8 @@ void loadProfile() {
   config.setAutoFormat(false);
   LittleFS.setConfig(config);
   storageReady = LittleFS.begin();
+#elif defined(BACKGLOW_AVR)
+  storageReady = true;
 #else
   Preferences preferences;
   storageReady = preferences.begin("ambient-v3", false);
@@ -283,20 +361,53 @@ bool persistHardware(const uint8_t *newHw) {
   return true;
 }
 
-// FastLED runs in GRB order; remapping channels here supports all six orders without
-// multiplying template instantiations.
-CRGB makeColor(uint8_t r, uint8_t g, uint8_t b) {
+// Bytes for one LED in the order the strip expects (GRB for most WS2812B strips).
+void wireOrder(uint8_t r, uint8_t g, uint8_t b, uint8_t *out) {
   switch (activeColorOrder) {
-    case 1: return CRGB(g, r, b); // RGB
-    case 2: return CRGB(r, b, g); // BRG
-    case 3: return CRGB(b, r, g); // RBG
-    case 4: return CRGB(b, g, r); // GBR
-    case 5: return CRGB(g, b, r); // BGR
-    default: return CRGB(r, g, b); // GRB
+    case 1: out[0] = r; out[1] = g; out[2] = b; return; // RGB
+    case 2: out[0] = b; out[1] = r; out[2] = g; return; // BRG
+    case 3: out[0] = r; out[1] = b; out[2] = g; return; // RBG
+    case 4: out[0] = g; out[1] = b; out[2] = r; return; // GBR
+    case 5: out[0] = b; out[1] = g; out[2] = r; return; // BGR
+    default: out[0] = g; out[1] = r; out[2] = b; return; // GRB
   }
 }
 
-void initFastLED() {
+#if defined(BACKGLOW_AVR)
+uint8_t capped(uint8_t value) {
+  return uint8_t((uint16_t(value) * (uint16_t(activeMaxBrightness) + 1)) >> 8);
+}
+
+void setLED(uint16_t index, uint8_t r, uint8_t g, uint8_t b) {
+  uint8_t *out = ledBytes + index * 3;
+  wireOrder(capped(r), capped(g), capped(b), out);
+}
+
+void clearLEDs(uint16_t from) {
+  if (from < outputLEDs) memset(ledBytes + from * 3, 0, size_t(outputLEDs - from) * 3);
+}
+
+void showLEDs() { strip.show(); }
+
+void initLEDs() { strip.attach(ledBytes, outputLEDs, activeDataPin); }
+#else
+// FastLED sends in GRB order and applies the brightness cap itself, so the wire bytes
+// are mapped back onto its channels.
+CRGB makeColor(uint8_t r, uint8_t g, uint8_t b) {
+  uint8_t out[3];
+  wireOrder(r, g, b, out);
+  return CRGB(out[1], out[0], out[2]);
+}
+
+void setLED(uint16_t index, uint8_t r, uint8_t g, uint8_t b) { leds[index] = makeColor(r, g, b); }
+
+void clearLEDs(uint16_t from) {
+  for (uint16_t index = from; index < outputLEDs; ++index) leds[index] = CRGB::Black;
+}
+
+void showLEDs() { FastLED.show(); }
+
+void initLEDs() {
   switch (activeDataPin) {
 #if defined(ESP32)
     case 2:  FastLED.addLeds<WS2812B, 2, GRB>(leds, outputLEDs); break;
@@ -316,7 +427,7 @@ void initFastLED() {
     case 27: FastLED.addLeds<WS2812B, 27, GRB>(leds, outputLEDs); break;
     case 32: FastLED.addLeds<WS2812B, 32, GRB>(leds, outputLEDs); break;
     case 33: FastLED.addLeds<WS2812B, 33, GRB>(leds, outputLEDs); break;
-#else
+#elif defined(ESP8266)
     case 2:  FastLED.addLeds<WS2812B, 2, GRB>(leds, outputLEDs); break;
     case 4:  FastLED.addLeds<WS2812B, 4, GRB>(leds, outputLEDs); break;
     case 5:  FastLED.addLeds<WS2812B, 5, GRB>(leds, outputLEDs); break;
@@ -328,6 +439,7 @@ void initFastLED() {
   }
   FastLED.setBrightness(activeMaxBrightness);
 }
+#endif
 
 void sendFrame(Message message, const uint8_t *payload = nullptr, uint8_t length = 0) {
   uint8_t body[2 + kMaximumPayload];
@@ -355,8 +467,10 @@ void sendHello() {
   uint8_t payload[8] = {1, uint8_t(kMaximumLEDs), 0, storageState, 0, 0, 0, 0};
 #if defined(ESP32)
   write32(payload + 4, uint32_t(ESP.getEfuseMac()));
-#else
+#elif defined(ESP8266)
   write32(payload + 4, ESP.getChipId());
+#else
+  write32(payload + 4, avrChipID);
 #endif
   sendFrame(kHello, payload, sizeof(payload));
   const uint8_t features[] = {
@@ -503,8 +617,8 @@ uint8_t checksumLow = 0;
 
 void finishAdalightFrame() {
   const uint32_t received = adalightBytes / 3;
-  for (uint32_t index = received; index < outputLEDs; ++index) leds[index] = CRGB::Black;
-  FastLED.show();
+  clearLEDs(received < outputLEDs ? uint16_t(received) : outputLEDs);
+  showLEDs();
   adalightState = 0;
 }
 
@@ -525,7 +639,7 @@ void consumeAdalight(uint8_t byte) {
         const uint8_t channel = adalightReceived % 3;
         if (channel == 0) red = byte;
         else if (channel == 1) green = byte;
-        else leds[index] = makeColor(red, green, byte);
+        else setLED(index, red, green, byte);
       }
       if (++adalightReceived == adalightBytes) finishAdalightFrame();
     }
@@ -562,8 +676,8 @@ void consume(uint8_t byte) {
       case 1: legacyState = byte == 'e' ? 2 : 0; break;
       case 2:
         if (byte == 's') {
-          for (uint16_t index = frameLEDs; index < outputLEDs; ++index) leds[index] = CRGB::Black;
-          FastLED.show();
+          clearLEDs(frameLEDs);
+          showLEDs();
           frameLEDs = 0;
           legacyState = 0;
         }
@@ -573,7 +687,7 @@ void consume(uint8_t byte) {
       case 4: red = byte; legacyState = 5; break;
       case 5: green = byte; legacyState = 6; break;
       case 6:
-        leds[ledIndex] = makeColor(red, green, byte);
+        setLED(ledIndex, red, green, byte);
         if (ledIndex >= frameLEDs) frameLEDs = ledIndex + 1;
         legacyState = 0;
         break;
@@ -598,16 +712,54 @@ void consume(uint8_t byte) {
   if (byte == 'l') legacyState = 1;
 }
 
+void restartController() {
+#if defined(BACKGLOW_AVR)
+  // A watchdog reset would hang Nanos with the old bootloader, so restart the sketch
+  // directly; the C runtime clears memory and setup() configures the hardware again.
+  Serial.flush();
+  noInterrupts();
+  UCSR0B = 0;
+#if !defined(BACKGLOW_HOST_TEST)
+  asm volatile("jmp 0");
+#endif
+#else
+  ESP.restart();
+#endif
+}
+
 void setup() {
-  Serial.begin(230400);
+  Serial.begin(BACKGLOW_SERIAL_BAUD);
+#if defined(BACKGLOW_AVR)
+  loadChipID();
+#endif
   loadProfile();
-  initFastLED();
-  fill_solid(leds, outputLEDs, CRGB::Black);
-  FastLED.show();
+  initLEDs();
+  clearLEDs(0);
+  showLEDs();
   sendHello();
 }
 
+// A byte lost inside a frame (the ATmega328P cannot receive while it drives the strip)
+// would leave the parser waiting in the middle of it. A short pause in the stream ends
+// any partial frame or command, so the next header is recognized again.
+static constexpr uint32_t kIdleResetMilliseconds = 40;
+uint32_t lastByteAt = 0;
+
+void resetParserIfIdle(uint32_t now) {
+  if (now - lastByteAt < kIdleResetMilliseconds) return;
+  adalightState = 0;
+  legacyState = 0;
+  controlState = 0;
+  prefixLength = 0;
+}
+
 void loop() {
-  while (Serial.available() > 0) consume(uint8_t(Serial.read()));
-  if (restartAt && int32_t(millis() - restartAt) >= 0) ESP.restart();
+  bool received = false;
+  while (Serial.available() > 0) {
+    consume(uint8_t(Serial.read()));
+    received = true;
+  }
+  if (received) lastByteAt = millis();
+  else resetParserIfIdle(millis());
+  if (restartAt && int32_t(millis() - restartAt) >= 0) restartController();
 }

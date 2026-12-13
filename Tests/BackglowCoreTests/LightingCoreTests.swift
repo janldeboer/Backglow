@@ -222,6 +222,11 @@ final class LightingCoreTests: XCTestCase {
         XCTAssertEqual(SerialPacket.frameByteCount(colorCount: 59, maximumLEDs: 70, protocol: .legacy), 416)
         XCTAssertEqual(SerialPacket.outputFrequency(frameBytes: 843, baudRate: 230_400), 24.6, accuracy: 0.01)
         XCTAssertEqual(SerialPacket.outputFrequency(frameBytes: 366, baudRate: 230_400), 56.66, accuracy: 0.01)
+        // 255 LEDs as Adalight at 250000 baud: 30.84 ms on the wire plus 7.95 ms to drive the
+        // strip, during which an ATmega328P receives nothing.
+        XCTAssertEqual(SerialPacket.outputFrequency(frameBytes: 771, baudRate: 250_000), 29.18, accuracy: 0.01)
+        XCTAssertEqual(SerialPacket.outputFrequency(frameBytes: 771, baudRate: 250_000, showLEDs: 255),
+                       23.20, accuracy: 0.01)
     }
 
     func testAutomaticProtocolFollowsTheFirmware() {
@@ -531,6 +536,12 @@ final class LightingCoreTests: XCTestCase {
         XCTAssertTrue(caps.supports(.hardware))
         XCTAssertEqual(caps.chipFamily.pinLabel(4), "GPIO4 (D2)")
         XCTAssertEqual(ControllerChipFamily.esp32.pinLabel(18), "GPIO18")
+
+        // Capabilities as an Arduino Uno with the default data pin D6 reports them.
+        let arduino = ControllerCapabilities.decode([3, 6, 6, 3, 12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
+        XCTAssertEqual(arduino?.chipFamily, .atmega328p)
+        XCTAssertEqual(arduino?.availablePins, Array(2...13))
+        XCTAssertEqual(arduino.map { $0.chipFamily.pinLabel($0.activeDataPin) }, "D6")
 
         let hw = ControllerHardwareConfig(dataPin: 4, colorOrder: .bgr, maxBrightness: 120)
         let setPayload = ControllerConfigCodec.setPayload(section: .hardware, revision: 7, data: hw.encoded()!)

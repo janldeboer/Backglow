@@ -100,16 +100,21 @@ public struct ControllerHardwareConfig: Codable, Equatable, Sendable {
 public enum ControllerChipFamily: UInt8, Codable, Equatable, Sendable {
     case esp8266 = 1
     case esp32 = 2
+    /// Arduino Uno and Nano.
+    case atmega328p = 3
 
     public var displayName: String {
         switch self {
         case .esp8266: "ESP8266"
         case .esp32: "ESP32"
+        case .atmega328p: "ATmega328P"
         }
     }
 
-    /// Human-readable label for a GPIO pin, including NodeMCU silkscreen pin names on ESP8266.
+    /// Human-readable label for a GPIO pin, including NodeMCU silkscreen pin names on ESP8266
+    /// and the D pin names printed on Arduino boards.
     public func pinLabel(_ gpio: Int) -> String {
+        if self == .atmega328p { return "D\(gpio)" }
         if self == .esp8266 {
             let nodemcu: [Int: String] = [
                 2: "D4", 4: "D2", 5: "D1", 12: "D6", 13: "D7", 14: "D5",

@@ -84,9 +84,13 @@ public enum SerialPacket {
     }
 
     /// Update rate a frame of this size can sustain, between 15 and 60 Hz.
-    /// Assumes 10 bits per byte on the wire and leaves 10 % headroom.
-    public static func outputFrequency(frameBytes: Int, baudRate: Int) -> Double {
-        let sustainable = Double(baudRate) / 10 * 0.9 / Double(max(frameBytes, 1))
+    /// Assumes 10 bits per byte on the wire and leaves 10 % headroom. `showLEDs` adds the
+    /// time the controller needs to write that many WS2812B LEDs (30 µs each plus the
+    /// 300 µs latch): an ATmega328P cannot receive meanwhile, so the next frame waits.
+    public static func outputFrequency(frameBytes: Int, baudRate: Int, showLEDs: Int = 0) -> Double {
+        let transfer = Double(max(frameBytes, 1)) * 10 / Double(max(baudRate, 1))
+        let show = showLEDs > 0 ? Double(showLEDs) * 30e-6 + 300e-6 : 0
+        let sustainable = 0.9 / (transfer + show)
         return min(max(sustainable, 15), 60)
     }
 
