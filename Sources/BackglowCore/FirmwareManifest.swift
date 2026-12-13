@@ -1,6 +1,24 @@
 import CryptoKit
 import Foundation
 
+/// The chip a firmware image is built for. ESP chips are written through their ROM loader,
+/// the ATmega328P of an Arduino Uno or Nano through its bootloader.
+public enum FirmwareChip: String, Codable, CaseIterable, Sendable {
+    case esp8266, esp32, atmega328p
+
+    public var espChip: ESPChip? { ESPChip(rawValue: rawValue) }
+
+    public var controllerFamily: ControllerChipFamily {
+        switch self {
+        case .esp8266: .esp8266
+        case .esp32: .esp32
+        case .atmega328p: .atmega328p
+        }
+    }
+
+    public var displayName: String { controllerFamily.displayName }
+}
+
 /// The firmware images that ship inside the app, described by `Firmware/manifest.json`.
 /// `scripts/build-firmware.sh` builds them with PlatformIO and writes the manifest.
 public struct FirmwareManifest: Codable, Equatable, Sendable {
@@ -13,11 +31,14 @@ public struct FirmwareManifest: Codable, Equatable, Sendable {
     public struct Image: Codable, Equatable, Identifiable, Sendable {
         /// PlatformIO environment, also the folder of the image files.
         public var id: String
-        public var chip: ESPChip
+        public var chip: FirmwareChip
         public var board: String
-        /// GPIO of the LED data line, fixed at build time.
+        /// LED data pin the firmware starts with; the hardware section can change it later.
         public var dataPin: Int
         public var parts: [Part]
+
+        /// "GPIO18" on ESP boards, "D6" on an Arduino.
+        public var dataPinLabel: String { chip.controllerFamily.pinLabel(dataPin) }
     }
 
     public var version: FirmwareVersion

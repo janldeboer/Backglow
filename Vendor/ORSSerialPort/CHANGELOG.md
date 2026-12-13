@@ -4,6 +4,9 @@ All notable changes to ORSSerialPort are documented in this file. This project a
 ## [Unreleased]
 This section is for changes commited to the ORSSerialPort repository, but not yet included in an official release.
 
+### Backglow
+- With `allowsNonStandardBaudRates`, a rate that `tcsetattr` rejects (such as 250000) now still gets the other port settings: they are applied at 9600 baud before the rate is set with `IOSSIOSPEED`.
+
 ## [2.1.0] - 2019-06-13
 
 ### CHANGED

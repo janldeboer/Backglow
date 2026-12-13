@@ -6,7 +6,7 @@ import Foundation
 /// live protocol verification (AL3, Adalight, legacy `led`/`les`).
 enum BackglowCLI {
     private static let commands: Set<String> = [
-        "ports", "images", "probe", "flash", "storage-init", "config", "verify", "--help", "-h", "help"
+        "ports", "images", "probe", "connect", "flash", "storage-init", "config", "verify", "--help", "-h", "help"
     ]
 
     /// Runs the CLI and returns a process exit code if the first argument is a CLI command.
@@ -25,6 +25,8 @@ enum BackglowCLI {
                 try runImages(rest)
             case "probe":
                 try runProbe(rest)
+            case "connect":
+                try runConnect(rest)
             case "flash":
                 try runFlash(rest)
             case "storage-init":
@@ -77,7 +79,7 @@ enum BackglowCLI {
                 let size = (try? Data(contentsOf: folder.appendingPathComponent(part.file)).count) ?? 0
                 return sum + size
             }
-            writeOut("  \(image.id): chip=\(image.chip.rawValue) board=\"\(image.board)\" gpio=\(image.dataPin) parts=\(image.parts.count) bytes=\(totalBytes)")
+            writeOut("  \(image.id): chip=\(image.chip.rawValue) board=\"\(image.board)\" pin=\(image.dataPinLabel) parts=\(image.parts.count) bytes=\(totalBytes)")
         }
     }
 
@@ -185,7 +187,6 @@ enum BackglowCLI {
     private static func runFlash(_ args: [String]) throws {
         let portPath = try requireOption("--port", in: args)
         let imageID = try requireOption("--image", in: args)
-        let baud = Int(option("--baud", in: args) ?? "230400") ?? 230_400
         let verifyAL3 = !args.contains("--no-verify")
 
         guard let port = USBSerialPortDiscovery.available().first(where: { $0.id == portPath }) else {
@@ -197,15 +198,21 @@ enum BackglowCLI {
             throw CLIFailure("Unknown image '\(imageID)'. Available: \(known)")
         }
 
-        writeOut("Installing firmware \(manifest.version) (\(image.id): \(image.board), GPIO\(image.dataPin)) on \(port.id) (\(port.name) \(port.detail))…")
+        // The controller firmware talks at 250000 baud on an ATmega328P, 230400 on ESP boards.
+        let defaultBaud = image.chip == .atmega328p ? 250_000 : 230_400
+        let baud = Int(option("--baud", in: args) ?? "") ?? defaultBaud
+        writeOut("Installing firmware \(manifest.version) (\(image.id): \(image.board), \(image.dataPinLabel)) on \(port.id) (\(port.name) \(port.detail))…")
         let started = Date()
         var lastPercent = -1
-        let chip = try FirmwareInstaller.write(image, from: folder, to: port, onHardwareInfo: printHardwareInfo) { step in
+        let chip = try FirmwareInstaller.write(image, from: folder, to: port, onHardwareInfo: printHardwareInfo,
+                                               onBootloader: { version, rate in
+            writeOut("  [connect] STK500 bootloader \(version) at \(rate) baud")
+        }) { step in
             switch step {
             case .connecting:
-                writeOut("  [connect] entering ROM bootloader…")
+                writeOut("  [connect] entering bootloader…")
             case .connected(let found):
-                writeOut("  [connect] detected \(found.displayName)")
+                writeOut("  [connect] detected \(found)")
             case .erasing(let region):
                 lastPercent = -1
                 writeOut("  [region \(region + 1)/\(image.parts.count)] erasing…")
@@ -215,8 +222,12 @@ enum BackglowCLI {
                     lastPercent = pct
                     writeOut("  [region \(region + 1)/\(image.parts.count)] writing \(pct)%")
                 }
-            case .verifying(let region):
-                writeOut("  [region \(region + 1)/\(image.parts.count)] verifying MD5…")
+            case .verifying(let region, let fraction):
+                if fraction == nil {
+                    writeOut("  [region \(region + 1)/\(image.parts.count)] verifying MD5…")
+                } else if fraction == 1 {
+                    writeOut("  [region \(region + 1)/\(image.parts.count)] read back and verified")
+                }
             case .restarting:
                 writeOut("  [reset] restarting controller…")
             }
@@ -377,12 +388,12 @@ enum BackglowCLI {
         return (folder, try JSONDecoder().decode(FirmwareManifest.self, from: data))
     }
 
-    private static func option(_ flag: String, in args: [String]) -> String? {
+    static func option(_ flag: String, in args: [String]) -> String? {
         guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
         return args[index + 1]
     }
 
-    private static func requireOption(_ flag: String, in args: [String]) throws -> String {
+    static func requireOption(_ flag: String, in args: [String]) throws -> String {
         guard let value = option(flag, in: args) else {
             throw CLIFailure("Missing required option \(flag).")
         }

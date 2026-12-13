@@ -2,22 +2,6 @@ import BackglowCore
 import Foundation
 import ORSSerial
 
-struct SerialPortChoice: Identifiable, Hashable {
-    let id: String
-    let name: String
-    let vendorID: Int
-    let productID: Int
-    let serialNumber: String?
-
-    var detail: String {
-        String(format: "%04X:%04X", vendorID, productID)
-    }
-
-    var identity: USBDeviceIdentity {
-        USBDeviceIdentity(vendorID: vendorID, productID: productID, serialNumber: serialNumber, path: id)
-    }
-}
-
 final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
     @Published private(set) var ports: [SerialPortChoice] = []
     @Published private(set) var isConnected = false
@@ -45,6 +29,8 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
     var onHardwareConfigLoaded: ((ControllerHardwareConfig) -> Void)?
     var onCapabilitiesLoaded: ((ControllerCapabilities) -> Void)?
     var onControllerIdentified: ((String) -> Void)?
+    /// The controller answered at another rate than the configured one.
+    var onBaudRateDetected: ((Int) -> Void)?
     /// After USB serial ports appeared or disappeared and the list was refreshed.
     var onPortsChanged: (() -> Void)?
 
@@ -65,6 +51,8 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
     private var expectedHardwareRevision: UInt32?
     private var initializingStorage = false
     private var connectingPort: SerialPortChoice?
+    private var configuredBaudRate = 0
+    private var currentBaudRate = 0
     private var portObservers: [NSObjectProtocol] = []
 
     override init() {
@@ -91,6 +79,8 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
         status = String(localized: "Verbinde…")
         resetProfileState()
         connectingPort = listed
+        configuredBaudRate = baudRate
+        currentBaudRate = baudRate
         queue.async {
             guard USBSerialPortDiscovery.available().contains(where: {
                 $0.id == listed.id && $0.vendorID == listed.vendorID &&
@@ -107,6 +97,8 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
             self.port?.delegate = nil
             self.port = selected
             selected.delegate = self
+            // 250000 for an Arduino is not in the termios table; it goes through IOSSIOSPEED.
+            selected.allowsNonStandardBaudRates = true
             selected.baudRate = NSNumber(value: baudRate)
             selected.open()
         }
@@ -246,11 +238,6 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
         }
     }
 
-    private func probe(_ token: Int) {
-        guard generation == token, isConnected, !recognizedProtocol else { return }
-        sendControl(ControllerFrame.probe)
-    }
-
     private func handle(_ frame: ControllerFrame) {
         switch frame.message {
         case .hello:
@@ -262,6 +249,10 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
             guard !recognizedProtocol || (!supportsProfiles && frame.payload[3] == 1) else { return }
             initializingStorage = false
             recognizedProtocol = true
+            if currentBaudRate != configuredBaudRate {
+                configuredBaudRate = currentBaudRate
+                onBaudRateDetected?(currentBaudRate)
+            }
             controllerCapacity = Int(frame.payload.readLE16(at: 1))
             let identifier = String(format: "%08X", frame.payload.readLE32(at: 4))
             controllerID = identifier
@@ -460,13 +451,26 @@ final class SerialDevice: NSObject, ObservableObject, ORSSerialPortDelegate {
             : ports.first(where: { $0.id == serialPort.path })
         status = String(localized: "Verbunden mit \(serialPort.name)")
         let token = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.probe(token) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.probe(token) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in self?.probe(token) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
-            guard let self, self.generation == token, self.isConnected, !self.recognizedProtocol else { return }
-            self.profileStatus = String(localized: "Ältere Firmware: Farbsteuerung verfügbar, kein Geräteprofil")
+        for step in BaudRateSearch.schedule(configured: configuredBaudRate) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + step.delay) { [weak self] in
+                guard let self, self.generation == token, self.isConnected, !self.recognizedProtocol else { return }
+                self.switchBaudRate(to: step.baudRate)
+                switch step.action {
+                case .probe:
+                    self.sendControl(ControllerFrame.probe)
+                case .giveUp:
+                    self.profileStatus = String(localized: "Ältere Firmware: Farbsteuerung verfügbar, kein Geräteprofil")
+                }
+            }
         }
+    }
+
+    /// Changes the speed of the open port; closing it would reset an Arduino.
+    private func switchBaudRate(to rate: Int) {
+        guard rate != currentBaudRate else { return }
+        currentBaudRate = rate
+        parser = ControllerFrameParser()
+        queue.async { self.port?.baudRate = NSNumber(value: rate) }
     }
 
     func serialPort(_ serialPort: ORSSerialPort, didReceive data: Data) {

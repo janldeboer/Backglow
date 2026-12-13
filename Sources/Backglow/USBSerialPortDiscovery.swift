@@ -1,6 +1,23 @@
+import BackglowCore
 import Foundation
 import IOKit
 import ORSSerial
+
+struct SerialPortChoice: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let vendorID: Int
+    let productID: Int
+    let serialNumber: String?
+
+    var detail: String {
+        String(format: "%04X:%04X", vendorID, productID)
+    }
+
+    var identity: USBDeviceIdentity {
+        USBDeviceIdentity(vendorID: vendorID, productID: productID, serialNumber: serialNumber, path: id)
+    }
+}
 
 struct USBPortDetails {
     let choice: SerialPortChoice

@@ -489,7 +489,7 @@ private struct MainWindow: View {
                     LabeledContent("Übertragung",
                                    value: Self.protocolName(serial.streamProtocol(for: model.configuration.serialProtocol)))
                 }
-                Text("Automatisch nutzt Adalight, sobald die Backglow-Firmware es meldet, sonst das ältere led/les-Protokoll. Für WLED oder andere Adalight-Firmware „Adalight“ wählen und Baudrate und physische LEDs wie in der Firmware einstellen. Beim Stoppen werden die LEDs ausgeschaltet.")
+                Text("Automatisch nutzt Adalight, sobald die Backglow-Firmware es meldet, sonst das ältere led/les-Protokoll. Die Baudrate der Backglow-Firmware findet die App beim Verbinden selbst (230400 bei ESP-Boards, 250000 beim Arduino Uno und Nano). Für WLED oder andere Adalight-Firmware „Adalight“ wählen und Baudrate und physische LEDs wie in der Firmware einstellen. Beim Stoppen werden die LEDs ausgeschaltet.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             SurfaceCard {
@@ -683,7 +683,7 @@ private struct MainWindow: View {
                 Picker("Board und Daten-Pin", selection: configBinding(\.firmwareImageID)) {
                     Text("Bitte wählen").tag(Optional<String>.none)
                     ForEach(manifest.images) { image in
-                        Text(verbatim: "\(image.board) · GPIO\(image.dataPin)").tag(Optional(image.id))
+                        Text(verbatim: "\(image.board) · \(image.dataPinLabel)").tag(Optional(image.id))
                     }
                 }
                 .disabled(firmware.isWorking)
@@ -711,7 +711,7 @@ private struct MainWindow: View {
                 } message: {
                     if let image = firmware.image(id: model.configuration.firmwareImageID),
                        let port = firmwarePort {
-                        Text("Firmware \(manifest.version.description) für \(image.board), LED-Daten an GPIO\(image.dataPin), über \(port.name) (\(port.id)). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten.")
+                        Text("Firmware \(manifest.version.description) für \(image.board), LED-Daten an \(image.dataPinLabel), über \(port.name) (\(port.id)). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten.")
                     }
                 }
                 if let message = firmware.message {
@@ -720,7 +720,7 @@ private struct MainWindow: View {
                         .foregroundStyle(firmware.phase == .failed ? .orange
                                          : firmware.phase == .succeeded ? .green : .secondary)
                 }
-                Text("Wähle den Pin, an dem die Datenleitung des LED-Streifens hängt; der ursprüngliche Sketch nutzt Pin 2. Installiert wird über den oben gewählten Anschluss. Beim ESP32 prüft die App jeden Bereich nach dem Schreiben. Der Download-Modus im ROM des Chips lässt sich nicht überschreiben, eine abgebrochene Installation lässt sich daher jederzeit wiederholen.")
+                Text("Wähle das Board. Den Pin der LED-Datenleitung kannst du danach unter „Hardware-Konfiguration“ ändern. Installiert wird über den oben gewählten Anschluss. Beim ESP32 und beim Arduino prüft die App nach dem Schreiben, was im Speicher steht. Weder der Download-Modus im ROM eines ESP noch der Bootloader eines Arduino wird überschrieben, eine abgebrochene Installation lässt sich daher jederzeit wiederholen.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Dieser Build enthält keine Firmware. Sie wird mit scripts/build-firmware.sh erzeugt.")

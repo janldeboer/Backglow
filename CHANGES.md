@@ -12,11 +12,15 @@ What changed in each Backglow version, newest first. The release notes for each 
 - The firmware accepts Adalight frames next to `led`/`les` and reports this to the app.
 - Firmware installation in the app: **Gerät → Firmware** writes the firmware that ships with Backglow to an ESP32 or ESP8266 over USB. The chip is checked before anything is written, ESP32 images are verified afterwards, and saved controller settings are kept. No Python, PlatformIO or esptool needed.
 - Versioned controller configuration protocol and runtime LED hardware settings (firmware 3.5.0): change the LED data GPIO pin (from the chip's safe pin list), color order (`GRB`, `RGB`, `BRG`, `RBG`, `GBR`, `BGR`) and brightness cap directly on the controller under **Gerät → Hardware-Konfiguration** without reflashing, reducing bundled images to one per board (`esp32dev` and `nodemcuv2`). Existing layout profiles and apps up to 3.4 stay compatible.
-- Arduino Uno and Nano (ATmega328P) run the Backglow firmware with Adalight, the layout profile and the hardware section, stored in EEPROM. They use 250000 baud, now offered under **Gerät → Baudrate**; the data pin can be D2 to D13. The app does not install this image yet; upload it with PlatformIO or the Arduino IDE.
+- Arduino Uno and Nano (ATmega328P) run the Backglow firmware with Adalight, the layout profile and the hardware section, stored in EEPROM. They use 250000 baud, now offered under **Gerät → Baudrate**; the data pin can be D2 to D13.
+- Firmware installation for Arduino Uno and Nano: **Gerät → Firmware** writes the firmware through the board's own bootloader (Optiboot or the older ATmegaBOOT of many Nanos), checks the chip first and reads every page back afterwards. Bootloader and saved settings stay untouched.
+- The app finds the baud rate of Backglow's firmware by itself: if the controller does not answer at the set rate, it tries 230400 and 250000 and keeps the one that answers.
 - The app leaves the controller time to write the LEDs between frames, so long strips stay in step on boards that cannot receive meanwhile.
 - The firmware drops a frame cut short by lost bytes after a 40 ms pause instead of waiting inside it.
 - Built-in Backglow CLI (`Backglow ports|images|probe|flash|storage-init|config|verify`) using the app's own USB discovery, firmware installer and protocol stack.
 - Fixed the CLI failing to open a port at rates above 230400 baud, such as 250000.
+- Fixed the app failing to open a port at 250000 baud, the rate of Arduino Uno and Nano.
+- `Backglow connect` connects the way the app does, including the baud rate search, and reports the rate that answered.
 - Fixed USB serial discovery reading descriptors from a parent USB hub when a device lacked `kUSBProductString` or `kUSBVendorString`.
 - The firmware reports its version, shown next to the version in the app.
 

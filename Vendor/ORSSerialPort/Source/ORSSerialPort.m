@@ -672,9 +672,13 @@ static __strong NSMutableArray *allSerialPorts;
 	int result = tcsetattr(self.fileDescriptor, TCSANOW, &options);
 	if (result != 0) {
 		if (self.allowsNonStandardBaudRates) {
+			// Backglow: apply the other settings at a standard rate first, otherwise the
+			// port keeps its previous mode (canonical, echo) and only the speed changes.
+			cfsetspeed(&options, B9600);
+			result = tcsetattr(self.fileDescriptor, TCSANOW, &options);
 			// Try to set baud rate via ioctl if normal port settings fail
 			int new_baud = [[self baudRate] intValue];
-			result = ioctl(self.fileDescriptor, IOSSIOSPEED, &new_baud, 1);
+			if (result == 0) result = ioctl(self.fileDescriptor, IOSSIOSPEED, &new_baud, 1);
 		}
 		if (result != 0) {
 			// Notify delegate of port error stored in errno

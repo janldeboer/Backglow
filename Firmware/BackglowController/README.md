@@ -27,8 +27,21 @@ clang++ -std=c++17 -D__AVR_ATmega328P__ -DBACKGLOW_HOST_TEST -DLED_DATA_PIN=6 -I
 
 ## Arduino Uno and Nano
 
-Uno and Nano share one image. The app cannot install it yet; upload it with PlatformIO
-(or the Arduino IDE) over the board's bootloader:
+Uno and Nano share one image. The app installs it under **Gerät → Firmware** (choose
+**Arduino Uno / Nano**) through the board's own bootloader, which speaks STK500 version 1:
+Optiboot at 115200 baud on the Uno and newer Nanos, the older ATmegaBOOT at 57600 baud on
+many Nanos. The app tries both, checks the chip signature before writing, reads every page
+back afterwards and leaves bootloader and EEPROM alone. The CLI does the same:
+
+```sh
+Backglow flash --port /dev/cu.usbserial-… --image uno
+```
+
+ATmegaBOOT runs 2.1 % fast at 57600 baud, and the CH340 on most Nanos then garbles about
+one byte in a hundred. The app repeats a page or a read when an answer is garbled and reads
+back in 16-byte steps there, so a Nano takes about 25 seconds instead of 4 on the Uno.
+
+PlatformIO or the Arduino IDE work as well:
 
 ```sh
 pio run -e uno -t upload --upload-port /dev/cu.usbmodem…            # Uno
@@ -40,8 +53,9 @@ that environment, or with **Processor → ATmega328P** in the Arduino IDE.
 
 - **Baud rate 250000.** A 16 MHz ATmega328P can only approximate 230400 (it runs at
   222222, −3.5 %). The Uno's ATmega16U2 shares that error, but the CH340 on most Nanos
-  does not, and commands from the Mac get lost. 250000 divides 16 MHz exactly. Choose
-  **250000** under **Gerät → Baudrate** in the app.
+  does not, and commands from the Mac get lost. 250000 divides 16 MHz exactly. When the
+  firmware does not answer at the configured rate, the app tries 230400 and 250000 on
+  the open port and keeps the one that answers.
 - **Data pin.** D2 to D13 can be chosen at runtime; D0 and D1 carry the serial link.
   FastLED needs one compiled driver per pin, which does not fit into 2 KB of RAM, so
   the ATmega328P drives the strip with Adafruit NeoPixel, which takes the pin at runtime.

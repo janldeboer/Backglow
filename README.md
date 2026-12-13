@@ -81,22 +81,22 @@ settings remain local.
 
 The **Protokoll** setting chooses how colors are sent. **Automatisch** sends Adalight once Backglow's firmware reports it and `led`/`les` otherwise, so the legacy sketch keeps working. **Adalight** is for other firmware, such as WLED or HyperHDR's HyperSerial: set the baud rate to the firmware's and the physical LEDs to its LED count, because every Adalight frame covers the whole strip. Adalight needs 3 bytes per LED instead of 7, so the same link carries more than twice the frame rate. Profiles on the controller need Backglow's own firmware.
 
-The serial library is ORSSerialPort **2.1.0**, the latest upstream release checked for this rebuild. It is vendored at `Vendor/ORSSerialPort` so builds do not depend on GitHub access. Its MIT license is in that directory. The app's own license is GPL-3.0, as in the original repository.
+The serial library is ORSSerialPort **2.1.0**, the latest upstream release checked for this rebuild. It is vendored at `Vendor/ORSSerialPort` so builds do not depend on GitHub access; one local fix for rates such as 250000 is listed in its `CHANGELOG.md`. Its MIT license is in that directory. The app's own license is GPL-3.0, as in the original repository.
 
 The new firmware for ESP32, ESP8266 and Arduino Uno/Nano is in [Firmware/BackglowController](Firmware/BackglowController/README.md).
 It stores a versioned profile in ESP32 NVS or ESP8266 LittleFS, accepts Adalight
 frames and continues to accept the `led`/`les` color stream. The legacy sketch does not store profiles.
 Build and board setup are described in the firmware README. The app installs the
 bundled firmware under **Gerät → Firmware**: choose the board and the LED data pin,
-confirm, and it resets the controller into the ESP ROM loader, checks the chip before
-writing, writes and verifies the images and reconnects. Details are in
+confirm, and it resets the controller into the ESP ROM loader or the Arduino
+bootloader, checks the chip before writing, writes and verifies the images and reconnects. Details are in
 [Controller-Onboarding.md](docs/Controller-Onboarding.md).
 
 ## Code map
 
 - `Website/artwork/`: Blender scene generators for the landscape and desk, plus the Three.js mesh export and rendered fallback for the scroll preview.
 - `Website/public/`: German and English landing pages, the browser renderer in `assets/live/`, and setup guides. See [Website/README.md](Website/README.md).
-- `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, ESP ROM loader, firmware manifest, and serial packet / versioned configuration protocol codecs (`ControllerProtocol.swift`, `ControllerConfig.swift`).
+- `Sources/BackglowCore`: device-independent configuration, perimeter mapping, pixel analysis, color correction, ESP ROM loader, Arduino bootloader client (`STK500Loader.swift`), baud rate search, firmware manifest, and serial packet / versioned configuration protocol codecs (`ControllerProtocol.swift`, `ControllerConfig.swift`).
 - `Sources/Backglow/ScreenCaptureEngine.swift`: ScreenCaptureKit lifecycle and frame delivery.
 - `Sources/Backglow/GPUZoneReducer.swift` and `Shaders/ZoneAverage.metal`: GPU zone averaging.
 - `Sources/Backglow/LightingModel.swift`: app state, settings, frame processing, and output coordination.
@@ -107,7 +107,7 @@ writing, writes and verifies the images and reconnects. Details are in
 - `Sources/BackglowCore/AutoConnect.swift`: matching remembered display and controller pairs.
 - `Sources/Backglow/SerialDevice.swift`: ORSSerialPort adapter.
 - `Sources/Backglow/USBSerialPortDiscovery.swift`: read-only USB serial discovery.
-- `Sources/Backglow/FirmwareInstaller.swift` and `POSIXSerialLink.swift`: in-app ESP32/ESP8266 firmware installation.
+- `Sources/Backglow/FirmwareInstaller.swift` and `POSIXSerialLink.swift`: in-app firmware installation for ESP32, ESP8266 and Arduino Uno/Nano.
 - `Sources/Backglow/BackglowCLI.swift`, `BackglowCLI+Output.swift` and `ControllerVerifier.swift`: command-line interface for port listing, hardware probing, firmware flashing, and protocol verification.
 
 The previous history remains in Git. The complete older implementation is on `origin/main`; the later architecture experiments are available as `legacy/v2`, `origin/2.1`, `legacy/serial-fix`, and `legacy/2.2-pipeline` in this checkout. Version 3 is a fresh implementation rather than a continuation of the incomplete pipeline rebuild.

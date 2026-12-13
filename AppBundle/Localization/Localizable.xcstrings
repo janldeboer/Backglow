@@ -217,6 +217,16 @@
         }
       }
     },
+    "Am Anschluss hängt kein ATmega328P (Signatur %@). Nichts wurde geschrieben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The board on this port is not an ATmega328P (signature %@). Nothing was written."
+          }
+        }
+      }
+    },
     "Analyse": {
       "localizations": {
         "en": {
@@ -387,12 +397,12 @@
         }
       }
     },
-    "Automatisch nutzt Adalight, sobald die Backglow-Firmware es meldet, sonst das ältere led/les-Protokoll. Für WLED oder andere Adalight-Firmware „Adalight“ wählen und Baudrate und physische LEDs wie in der Firmware einstellen. Beim Stoppen werden die LEDs ausgeschaltet.": {
+    "Automatisch nutzt Adalight, sobald die Backglow-Firmware es meldet, sonst das ältere led/les-Protokoll. Die Baudrate der Backglow-Firmware findet die App beim Verbinden selbst (230400 bei ESP-Boards, 250000 beim Arduino Uno und Nano). Für WLED oder andere Adalight-Firmware „Adalight“ wählen und Baudrate und physische LEDs wie in der Firmware einstellen. Beim Stoppen werden die LEDs ausgeschaltet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatic uses Adalight as soon as Backglow’s firmware reports it, and the older led/les protocol otherwise. For WLED or other Adalight firmware, choose “Adalight” and set the baud rate and physical LEDs to match the firmware. The LEDs switch off when you stop."
+            "value": "Automatic uses Adalight as soon as the Backglow firmware reports it, otherwise the older led/les protocol. The app finds the baud rate of the Backglow firmware by itself when connecting (230400 on ESP boards, 250000 on Arduino Uno and Nano). For WLED or other Adalight firmware, choose “Adalight” and set the baud rate and physical LEDs to match the firmware. Stopping turns the LEDs off."
           }
         }
       }
@@ -807,6 +817,26 @@
         }
       }
     },
+    "Der Arduino-Bootloader antwortet weder mit 115200 noch mit 57600 Baud. Stimmt der Anschluss? Bei einem Board ohne automatischen Reset drücke die Reset-Taste, sobald „Starte den Bootloader…“ erscheint.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Arduino bootloader does not answer at 115200 or 57600 baud. Is this the right port? On a board without automatic reset, press its reset button as soon as “Starting the bootloader…” appears."
+          }
+        }
+      }
+    },
+    "Der Arduino-Bootloader hat das Schreiben abgebrochen. Installiere die Firmware erneut; der Bootloader selbst ist davon nicht betroffen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Arduino bootloader stopped the write. Install the firmware again; the bootloader itself is not affected."
+          }
+        }
+      }
+    },
     "Der Bootloader antwortet nicht. Halte die BOOT-Taste am Board gedrückt, starte die Installation erneut und lass die Taste los, sobald „Bereich 1“ erscheint.": {
       "localizations": {
         "en": {
@@ -853,6 +883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The firmware file %@ in the app is damaged. Nothing was written."
+          }
+        }
+      }
+    },
+    "Die Prüfung nach dem Schreiben ist fehlgeschlagen. Installiere die Firmware erneut; der Bootloader des Arduino ist davon nicht betroffen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check after writing failed. Install the firmware again; the Arduino bootloader is not affected."
           }
         }
       }
@@ -1037,18 +1077,18 @@
         }
       }
     },
-    "Firmware %@ für %@, LED-Daten an GPIO%lld, über %@ (%@). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten.": {
+    "Firmware %@ für %@, LED-Daten an %@, über %@ (%@). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "Firmware %1$@ für %2$@, LED-Daten an GPIO%3$lld, über %4$@ (%5$@). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten."
+            "value": "Firmware %1$@ für %2$@, LED-Daten an %3$@, über %4$@ (%5$@). Das Licht geht aus, der Controller startet in den Bootloader. Ist dort ein anderer Chip, bricht die Installation ab, bevor etwas geschrieben wird. Ein Profil auf dem Controller bleibt erhalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firmware %1$@ for %2$@, LED data on GPIO%3$lld, via %4$@ (%5$@). The lights go off and the controller starts its bootloader. If a different chip answers, the installation stops before anything is written. A profile on the controller is kept."
+            "value": "Firmware %1$@ for %2$@, LED data on %3$@, via %4$@ (%5$@). The lights go off and the controller starts its bootloader. If a different chip is found there, the installation stops before anything is written. A profile on the controller is kept."
           }
         }
       }
@@ -2343,22 +2383,22 @@
         }
       }
     },
+    "Wähle das Board. Den Pin der LED-Datenleitung kannst du danach unter „Hardware-Konfiguration“ ändern. Installiert wird über den oben gewählten Anschluss. Beim ESP32 und beim Arduino prüft die App nach dem Schreiben, was im Speicher steht. Weder der Download-Modus im ROM eines ESP noch der Bootloader eines Arduino wird überschrieben, eine abgebrochene Installation lässt sich daher jederzeit wiederholen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the board. You can change the pin of the LED data line afterwards under “Hardware configuration.” The firmware is installed through the port selected above. On ESP32 and Arduino, the app checks the memory after writing. Neither the ROM download mode of an ESP nor the bootloader of an Arduino is overwritten, so an interrupted installation can always be repeated."
+          }
+        }
+      }
+    },
     "Wähle den Bildschirm und die Bildrate.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose the display and frame rate."
-          }
-        }
-      }
-    },
-    "Wähle den Pin, an dem die Datenleitung des LED-Streifens hängt; der ursprüngliche Sketch nutzt Pin 2. Installiert wird über den oben gewählten Anschluss. Beim ESP32 prüft die App jeden Bereich nach dem Schreiben. Der Download-Modus im ROM des Chips lässt sich nicht überschreiben, eine abgebrochene Installation lässt sich daher jederzeit wiederholen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose the pin the LED strip’s data line is connected to; the original sketch uses pin 2. The firmware is installed through the port selected above. On an ESP32 the app checks every area after writing. The download mode in the chip’s ROM cannot be overwritten, so an interrupted installation can always be repeated."
           }
         }
       }

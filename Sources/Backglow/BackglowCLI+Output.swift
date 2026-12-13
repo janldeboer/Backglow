@@ -73,6 +73,14 @@ extension BackglowCLI {
             "Port identity changed before opening."
         case FirmwareManifestError.hashMismatch(let file):
             "SHA-256 mismatch for \(file)."
+        case STK500Error.noResponse:
+            "Arduino bootloader did not respond at 115200 or 57600 baud."
+        case STK500Error.wrongSignature(let signature):
+            "Not an ATmega328P (signature \(signature.map { String(format: "%02X", $0) }.joined(separator: " "))). Nothing written."
+        case STK500Error.verificationFailed(let address):
+            String(format: "Read-back verification failed at 0x%04X.", address)
+        case STK500Error.protocolError(let command):
+            String(format: "Bootloader protocol error after command 0x%02X.", command)
         case ESPLoaderError.noResponse:
             "ESP ROM bootloader did not respond (not an ESP board or BOOT button required)."
         case ESPLoaderError.unsupportedChip(let magic):
@@ -100,6 +108,7 @@ extension BackglowCLI {
           Backglow ports
           Backglow images [--firmware-dir <dir>]
           Backglow probe --port <path> [--baud <rate>] [--rom]
+          Backglow connect --port <path> [--baud <rate>]   (as the app does, with baud rate search)
           Backglow flash --port <path> --image <id> [--firmware-dir <dir>] [--baud <rate>] [--no-verify]
           Backglow storage-init --port <path> [--baud <rate>]
           Backglow config --port <path> [--baud <rate>] [--pin <gpio>] [--order <grb|rgb|...>] [--brightness <1..255>]

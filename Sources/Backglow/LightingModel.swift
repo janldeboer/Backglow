@@ -108,6 +108,7 @@ final class LightingModel: ObservableObject {
             self.pendingHardwareConfig.dataPin = caps.activeDataPin
         }
         serial.onControllerIdentified = { [weak self] id in self?.verifyController(id) }
+        serial.onBaudRateDetected = { [weak self] rate in self?.change { $0.baudRate = rate } }
         Task { await refreshDisplays() }
         // The screenshot mode never touches real devices.
         if persistsSettings {

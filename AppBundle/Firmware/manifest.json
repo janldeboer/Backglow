@@ -41,6 +41,19 @@
           "sha256": "93182c07854fd08a94b667a259898b7691a48976dd4ca582f3e2a96863eaa312"
         }
       ]
+    },
+    {
+      "id": "uno",
+      "chip": "atmega328p",
+      "board": "Arduino Uno / Nano",
+      "dataPin": 6,
+      "parts": [
+        {
+          "offset": 0,
+          "file": "uno/firmware.bin",
+          "sha256": "8a63db77f547794ee2d80bbfc31074220a81fc28e86d9ff626789110eafdd433"
+        }
+      ]
     }
   ]
 }
