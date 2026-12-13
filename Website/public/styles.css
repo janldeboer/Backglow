@@ -58,7 +58,6 @@ pre code { background: none; padding: 0; }
 .site-header nav { display: flex; gap: 22px; font-size: 0.95rem; }
 .site-header nav a { color: var(--muted); text-decoration: none; }
 .site-header nav a:hover, .site-header nav a[aria-current] { color: var(--text); }
-.site-header nav a.lang { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
 
 /* Docs and legal pages */
 .page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding: 56px 0 80px; }
@@ -91,6 +90,7 @@ address { font-style: normal; }
 .site-footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .site-footer a { color: var(--muted); text-decoration: none; }
 .site-footer a:hover { color: var(--text); }
+.site-footer a.lang { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
 
 @media (max-width: 860px) {
   .page { grid-template-columns: 1fr; gap: 24px; padding-top: 36px; }
@@ -128,7 +128,6 @@ address { font-style: normal; }
   color: var(--text); font-weight: 500; padding-block: 8px;
   text-shadow: 0 1px 5px #0008;
 }
-.home .site-header nav a.lang { border: 0; border-radius: 0; padding-inline: 0; }
 .home nav a:hover, .actions a:not(.button):hover { text-decoration: underline; text-underline-offset: 5px; }
 .hero {
   position: relative; isolation: isolate; overflow: hidden;
@@ -273,7 +272,9 @@ address { font-style: normal; }
 }
 @media (max-width: 900px) {
   .home { --gutter: max(20px, 6vw); }
-  .home .site-header { background: var(--bg); }
+  /* Keep the navigation on screen while the tour and the page scroll beneath it. */
+  .home .site-header { position: fixed; background: var(--bg); }
+  html:has(.home) { scroll-padding-top: 64px; }
   .home .site-header .wrap { height: 64px; }
   .hero { display: flex; flex-direction: column; padding: 64px 0 0; }
   .scene {
