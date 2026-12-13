@@ -7,6 +7,7 @@ What changed in each Backglow version, newest first. The release notes for each 
 ### New
 
 - The website uses one continuous 3D view from the first frame through the camera move, keeping the reflection on the aluminum foot as the movie plays. The wall stays visible until it leaves the camera view, and the stand shields its back from direct LED light. From behind, a small inset shows the movie next to the synchronized LED strip. You can pause the movie or switch the lights off separately.
+- The website opens in your browser's language, German or English, when you arrive from outside. The language link is in the footer, and the header stays on screen on phones.
 - Switch the lighting on and off during a short clip from Blender Studio’s *Singularity* on the website. The preview simulates 108 WS2812B LEDs using Backglow’s color processing. A still image is available for reduced motion.
 - Adalight: Backglow can send colors in the Adalight format, which WLED, HyperHDR's HyperSerial and many Arduino sketches understand. Choose it under **Gerät → Protokoll**. The default, **Automatisch**, uses Adalight with Backglow's firmware from this version and the older `led`/`les` stream otherwise. Adalight needs less than half the bytes per LED, so the output rate can roughly double at the same baud rate.
 - The firmware accepts Adalight frames next to `led`/`les` and reports this to the app.

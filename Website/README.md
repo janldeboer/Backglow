@@ -9,6 +9,8 @@ Static landing and docs page in German (`/`) and English (`/en/`), like the app.
 | `/datenschutz/` | `/en/privacy/` |
 | `/impressum/` | `/en/legal/` |
 
+The language link sits in the footer. nginx picks the language on arrival: a visitor coming from another site, a bookmark or a typed address is sent with a 302 to the counterpart if the first language in `Accept-Language` is not the page's language (German for `de`, English for everything else). Navigation within the site sends `Sec-Fetch-Site: same-origin` and is never redirected, so the footer link always works. Requests without `Accept-Language` or `Sec-Fetch-Site`, such as crawlers, get the page they asked for. The site stores nothing in the browser.
+
 - `public/`: the site. Screenshots in `public/assets/screens/<language>/` come from `Backglow.app --screenshots <folder> -AppleLanguages "(en)"` (dark variants, converted to 1600 px JPEG), so they show the demo image and no private screen content. `assets/icon.png` is an `ictool` render of `AppBundle/Backglow.icon`.
 - `artwork/`: Blender and BackglowCore sources for the lighting preview. The page serves a local movie, two still images, the studio model and LED track, with rendered views for older devices.
 - `deploy/`: nginx config, Compose project `backglow-website` and the Traefik router file.
