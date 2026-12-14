@@ -2,6 +2,12 @@
 
 What changed in each Backglow version, newest first. The release notes for each version on GitHub are in [`docs/releases`](docs/releases).
 
+## Unreleased
+
+### Fixed
+
+- In taller laptop windows, the website now shows the introduction below the monitor from the start. Both stay in place until the camera tour ends.
+
 ## 3.5.0 – 2026-12-13
 
 Released with everything from 3.4.0, which was never published. App and firmware now share the version number.

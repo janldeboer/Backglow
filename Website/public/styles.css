@@ -325,3 +325,37 @@ address { font-style: normal; }
     .tour.realtime .hero { top: -56px; }
   }
 }
+
+/* In taller laptop windows, reserve space for all the copy before sizing the
+   camera frame. The complete hero stays pinned for exactly one camera tour. */
+@media (min-width: 600px) and (min-height: 700px) and (max-aspect-ratio: 9/5) {
+  .home .tour .hero {
+    top: 0; height: 100svh; min-height: 0; padding: clamp(40px, 6svh, 80px) 0 3svh;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 75vw) max-content max-content;
+    align-content: center; justify-items: center;
+  }
+  .home .tour::after { height: var(--travel); }
+  .hero::before { display: none; }
+  .scene {
+    /* The monitor is centered at two thirds of the 2:1 frame. */
+    position: relative; order: -2; align-self: center;
+    width: auto; height: 100%; min-width: 0; min-height: 0;
+    transform: translateX(-16.666667%);
+    mask-image: linear-gradient(transparent, black 15%, black 90%, transparent),
+                linear-gradient(to right, transparent 32%, black 40%, black 94%, transparent);
+    mask-composite: intersect;
+  }
+  .demo-controls { position: static; order: -1; }
+  .intro {
+    margin-top: clamp(8px, 1.6svh, 24px); padding-inline: var(--gutter);
+    max-width: 100%; text-align: center;
+  }
+  .hero h1 { font-size: clamp(1.875rem, min(4vw, 5svh), 4.25rem); }
+  .lead {
+    max-width: 58ch; font-size: clamp(1rem, 2svh, 1.375rem);
+    margin: 1.4svh auto 2svh; text-wrap: balance;
+  }
+  .hero .actions { justify-content: center; }
+  .note { margin-top: 1.2svh; }
+}

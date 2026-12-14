@@ -75,6 +75,8 @@ cwebp -q 91 "$DEST/desk.png" -o Website/public/assets/live/desk.webp
 
 After installing the new assets, replace the two provisional stills with the corresponding first canvas frames. Capture at 1920 × 960 before the CSS mask, with playback paused at zero and the lights on and off. Encode each WebP at quality 92 with sharp YUV. The stills cover model loading and reduced motion.
 
+In windows at least 600 px wide and 700 px tall with a width-to-height ratio of 9:5 or less, the introduction sits below the monitor. The controls and copy take their natural height and the 2:1 frame fits the remaining space. At 1280 × 800 and 1440 × 900, check that the heading stays level through the full scroll distance in both the live and rendered tours, then moves up with the scene.
+
 Check both homepages at narrow and wide sizes. With playback paused, check the first 10% of travel in both directions. The canvas should stay visible at full opacity, the keyboard should have a single outline, and the reflection on the foot should follow the metal. Scroll slowly past the side, stop at the back for a full loop, pause, toggle lighting, then reverse direction. Around 70% travel, pause on the bright orange shot. The lower rail should toggle without a colored band appearing across the back of the stand. With WebGL disabled the pre-rendered path should load. With reduced motion there should be no extra scroll distance or model download.
 
 ### Rendered scroll fallback
