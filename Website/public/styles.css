@@ -274,14 +274,20 @@ address { font-style: normal; }
   .home { --gutter: max(20px, 6vw); }
   /* Keep the navigation on screen while the tour and the page scroll beneath it. */
   .home .site-header { position: fixed; background: var(--bg); }
-  html:has(.home) { scroll-padding-top: 64px; }
+  /* The top fade hangs from the header, so it stays while the pinned tour slides beneath it.
+     Its height matches 16% of the scene (150% wide, 2:1). */
+  .home .site-header::after {
+    content: ""; position: absolute; inset: 100% 0 auto; height: 12vw;
+    background: linear-gradient(var(--bg), transparent); pointer-events: none;
+  }
+  html:has(.home) { scroll-padding-top: calc(64px + 6vw); }
   .home .site-header .wrap { height: 64px; }
   .hero { display: flex; flex-direction: column; padding: 64px 0 0; }
   .scene {
     /* The display axis is two thirds of the way across the render. */
     position: relative; width: 150%;
     align-self: flex-end; flex-shrink: 0; order: -2;
-    mask-image: linear-gradient(transparent, black 16%, black 91%, transparent);
+    mask-image: linear-gradient(black 91%, transparent);
   }
   .hero::before { display: none; }
   .intro { padding-inline: var(--gutter); max-width: 38rem; margin-top: 24px; text-align: center; }

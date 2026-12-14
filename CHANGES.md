@@ -7,6 +7,7 @@ What changed in each Backglow version, newest first. The release notes for each 
 ### Fixed
 
 - In taller laptop windows, the website now shows the introduction below the monitor from the start. Both stay in place until the camera tour ends.
+- On phones, the soft fade at the top of the monitor scene stays through the whole camera tour instead of ending in a hard edge below the navigation bar.
 
 ## 3.5.0 – 2026-12-13
 
