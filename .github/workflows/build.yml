@@ -18,7 +18,7 @@ jobs:
       # them a tag just builds, and the notarized DMG is uploaded by hand.
       RELEASE: ${{ startsWith(github.ref, 'refs/tags/') && secrets.DEVELOPER_ID_P12 != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Checks
         run: ./scripts/check.sh
@@ -66,7 +66,7 @@ jobs:
           ./scripts/notarize.sh
           rm "$NOTARY_KEY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Backglow-dmg
           path: dist/*.dmg
